@@ -118,6 +118,8 @@ const ST=[
  {id:'MES_V',i:'MES',g:'Prop',acc:'6576',plan:D=>({order:et(D,9,30),exit:et(D,16,40)})},
  {id:'MGC_R',i:'MGC',g:'Prop',acc:'6576',plan:D=>({order:kst(D,14),exit:et(D,16,40)})},
  {id:'BTC_B',g:'FX',acc:'9236',hold:1,all:1,plan:D=>({checks:[0,1,2,3,4,5,6].map(i=>et(D,-7+4*i)).filter(t=>t>=kst(D,7)&&t<kst(D,31))})},
+ {id:'BTC_V',g:'FX',acc:'9236',plan:D=>({order:kst(D,9),exit:kst(D,29)})},
+ {id:'JP225_I',g:'FX',acc:'9236',hold:1,plan:D=>({checks:[kst(D,14,55)]})},
  {id:'US500_P',g:'FX',acc:'9236',hold:1,plan:D=>({checks:[et(D,-6),et(D,15,55)]})},
  {id:'USDJPY_V',g:'FX',acc:'9236',plan:D=>({order:kst(D,9),exit:kst(D,29)})},
  {id:'USTEC_I',g:'FX',acc:'9236',hold:1,plan:D=>({checks:[et(D,15,55)]})},
