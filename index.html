@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LiveDesk">
+<meta name="theme-color" content="#10161f">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<title>LiveDesk</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{--bg:#10161f;--card:#1b2431;--ink:#eef2f7;--mute:#a3b0c0;--line:#303c4c;--win:#3ccf86;--loss:#ff7378;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all}
+main{max-width:520px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.p{background:var(--card);border-radius:16px;padding:0 14px 8px;overflow:hidden;border:1px solid #2b3747}
+h1{font-size:32px;line-height:1.2;margin:4px 2px 0;letter-spacing:-.8px;width:max-content;background:linear-gradient(90deg,#ff6b6b,#ffa94d,#ffe066,#63e6a0,#5cc8ff,#7d9bff,#d08bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:27px;line-height:1.2;margin:0;letter-spacing:-.5px;color:#ffc04d}
+.FX h2{color:#62b6ff}
+.hd h2{flex:0 0 calc(100% + 28px);margin:0 -14px 10px;background:linear-gradient(90deg,var(--acb),var(--card));border-bottom:1px solid var(--line)}
+.hd h2 button{padding:9px 16px}
+.hd button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;padding:0;width:100%;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+.hd button:after{content:"";width:9px;height:9px;border:solid #7d8b9d;border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg);margin-right:4px;transition:transform .2s}
+.hd button[aria-expanded=true]:after{transform:translateY(2px) rotate(225deg)}
+button:focus-visible{outline:2px solid #62b6ff;outline-offset:3px;border-radius:4px}
+/* 펼친 매매일지 */
+.dt{overflow:hidden;border-top:1px solid var(--line);margin-top:6px;padding:14px 0 8px}
+.p{--ac:#ffc04d;--acb:#3a3220}.FX{--ac:#62b6ff;--acb:#1f3550}
+.dt h4{font-size:17px;line-height:1.3;color:var(--ac);background:var(--acb);border-left:4px solid var(--ac);padding:6px 10px;margin:26px 0 10px}.dt h4:first-child{margin-top:0}.dt h4 small{font-weight:400;font-size:13px;color:var(--mute);margin-left:6px}
+.dt svg{display:block;width:100%}
+.ss{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px}
+.ss span{display:block;font-size:13px;color:var(--mute)}.ss b{font-size:17px;letter-spacing:-.3px}
+.sg{display:grid;grid-template-columns:1fr auto 92px;gap:10px;align-items:baseline;padding:5px 0}.sg span{font-size:14px;color:var(--mute)}.sg b:last-child{text-align:right}
+.dy{display:flex;justify-content:space-between;font-weight:700;font-size:15px;border-top:1px solid var(--line);padding:11px 0 3px;margin-top:8px}
+.tr{display:grid;grid-template-columns:26px 1fr auto;gap:2px 10px;align-items:center;padding:6px 0}
+.wl{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-size:13px;font-weight:700;background:#17422f;color:var(--win)}.wl.x{background:#33404f;color:var(--mute)}.wl.l{background:#4a2329;color:var(--loss)}
+.tr small{display:block;color:var(--mute);font-size:13px}.tr .amt{font-weight:700}
+.jt{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:20px;padding:13px 14px;border:0;border-radius:10px;background:#283445;color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer;text-align:left}
+.jt span{color:var(--ac);font-size:17px}
+.jt small{font-weight:400;font-size:13px;color:var(--mute);margin-left:6px}
+.jt:after{content:"";width:8px;height:8px;border:solid #a3b0c0;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s}.jt[aria-expanded=true]:after{transform:translateY(2px) rotate(225deg)}
+.mn{display:grid;grid-template-columns:52px 1fr auto;gap:8px;padding:6px 0;font-size:15px}.mn span{color:var(--mute)}.ss+.mn{margin-top:10px;border-top:1px solid var(--line);padding-top:12px}
+.mb{display:block;width:100%;margin-top:14px;padding:12px;border:0;border-radius:10px;background:#283445;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.wk{margin-left:12px;margin-right:auto;font-size:14px;font-weight:400;letter-spacing:0;color:var(--mute);white-space:nowrap}.wk b{margin-left:5px;font-size:15px}
+.hd{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:0 8px}.hd h2{white-space:nowrap}
+.bal{flex:0 0 100%;min-width:0;max-width:100%;display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px;padding:7px 11px 8px;border-radius:11px;background:#121a25;line-height:1.2;font-size:22px;color:#e3e9f0;white-space:nowrap;letter-spacing:-.03em}.bal i{font-style:normal;color:#56657a}.bal b{text-align:right}
+.lost{flex:0 0 100%;margin:0 0 8px;padding:9px 12px;border-radius:11px;background:#4a1f27;border:1px solid #8a3a45;color:#ffc9cc;font-size:13.5px}.lost b{display:block;font-size:17px;color:#ff8a8e}
+.a{padding:0 0 6px}
+/* Prop 진행 막대: 왼쪽 끝 정지, 오른쪽 끝 목표 */
+.gb{flex:0 0 100%;position:relative;height:62px;margin:0 0 4px;font-size:12px;color:var(--mute)}
+.gb>*{position:absolute}
+.gb .ln{left:0;right:0;top:24px;height:10px;border-radius:5px;background:#34414f}
+.gb .fl{top:24px;height:10px}
+.gb .t0{top:20px;width:2px;height:18px;margin-left:-1px;background:#c3cedb}
+.gb .me{top:20px;width:18px;height:18px;margin-left:-9px;border-radius:50%;border:4px solid #fff}
+.gb .lb{top:42px;line-height:1.25;text-align:center;transform:translateX(-50%);white-space:nowrap}
+.gb .lb b{display:block;font-weight:600;color:var(--ink)}
+.gb .lb.a0{left:0;transform:none;text-align:left}.gb .lb.a1{right:0;transform:none;text-align:right}
+.gb .a0,.gb .a0 b{color:var(--loss)}.gb .a1,.gb .a1 b{color:var(--win)}
+.gb .nw{top:0;font-size:13px;font-weight:700;color:#fff;white-space:nowrap;transform:translateX(-50%)}
+.r{display:grid;grid-template-columns:1fr auto 72px;align-items:center;gap:min(8px,1.8vw);margin-top:7px;white-space:nowrap;padding:8px 10px 8px 11px;border-radius:11px;background:#26313f;border-left:4px solid #7d8b9d}
+.r.pos{background:#17352e;border-color:var(--win)}.r.neg{background:#3a262e;border-color:var(--loss)}
+.r b{font-size:min(18px,4.6vw);letter-spacing:-.3px;color:var(--ink)}.r .v{font-size:min(20px,5.1vw);font-weight:700;letter-spacing:-.4px}
+.r .x{font-size:min(13.5px,3.5vw);color:#b9c4d1;text-align:right}
+.pos{color:var(--win)}.neg{color:var(--loss)}
+.r{position:relative;overflow:hidden;--c:#7d8b9d}.r.pos{--c:var(--win)}.r.neg{--c:var(--loss)}
+.r b{display:flex;align-items:center;gap:9px}
+/* 진입 중 표시: 퍼지는 점 + 카드 위로 지나가는 빛 (--d로 다시 그려도 이어짐) */
+.r b:before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--c);animation:rp 1.8s ease-out infinite;animation-delay:var(--d)}
+.r:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,color-mix(in srgb,var(--c) 26%,transparent) 50%,transparent 65%);transform:translateX(-100%);animation:sw 3.6s ease-in-out infinite;animation-delay:var(--d);pointer-events:none}
+@keyframes rp{0%{box-shadow:0 0 0 0 var(--c)}70%,100%{box-shadow:0 0 0 9px transparent}}
+@keyframes sw{0%{transform:translateX(-100%)}60%,100%{transform:translateX(100%)}}
+.r.still b:before,.r.still:after{animation:none}
+@media(prefers-reduced-motion:reduce){.r b:before,.r:after{animation:none}}
+.ns{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}.r+.ns{margin-top:14px}
+.n{display:flex;align-items:center;gap:6px;min-width:0;padding:7px 8px;border-radius:9px;border:1px solid #344153;font-size:min(14px,3.5vw);color:#dbe3ec;white-space:nowrap}
+.n:before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:#6b7a8d}
+.n span{color:var(--mute)}
+.n.w{border-color:#3f6ea0}.n.w:before{background:#62b6ff;animation:bk 1.6s ease-in-out infinite}.n.w span{color:#8fcaff}
+.n.no{border-color:#7c3b44;background:#33222a;color:var(--loss);font-weight:600}.n.no:before{background:var(--loss)}.n.no span{color:inherit}
+@keyframes bk{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.n.w:before{animation:none}}
+.hi{background:var(--card);border:1px solid #2b3747;border-radius:16px;padding:20px 18px;line-height:1.6}.hi button{display:block;width:100%;margin-top:14px;padding:13px;border:0;border-radius:11px;background:#62b6ff;color:#0d1a29;font:inherit;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<main id="main"></main>
+<script>
+/* ================= 시간 =================
+ D = 거래일 (한국 날짜, UTC 자정 ms). 하루는 한국 07:00 ~ 다음 날 07:00.
+ 뉴욕 시각은 서머타임을 계산해서 한국시간으로 자동 변환 */
+const H=36e5,DAY=24*H,WD=['일','월','화','수','목','금','토'];
+const $=s=>document.querySelector(s),p2=n=>String(n).padStart(2,'0');
+const nthSun=(y,m,n)=>{const d=new Date(Date.UTC(y,m,1)).getUTCDay();return Date.UTC(y,m,1+(7-d)%7+7*(n-1))};
+const dst=D=>{const y=new Date(D).getUTCFullYear();return D>=nthSun(y,2,2)&&D<nthSun(y,10,1)};
+const kst=(D,h,m=0)=>D-9*H+h*H+m*6e4;
+const et=(D,h,m=0)=>D+(dst(D)?4:5)*H+h*H+m*6e4;
+const dayOf=t=>Math.floor((t+2*H)/DAY)*DAY;          // 한국 07:00 기준 날짜
+const cal=t=>Math.floor((t+9*H)/DAY)*DAY;            // 실제 한국 달력 날짜
+const hm=t=>{const d=new Date(t+9*H);return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())};
+const dl=D=>{const d=new Date(D);return `${d.getUTCMonth()+1}월 ${d.getUTCDate()}일 (${WD[d.getUTCDay()]})`};
+// 미국 휴장·조기마감일 (PC의 FX_Holidays.mqh와 같은 규칙)
+const OFFS={};
+function offs(y){if(OFFS[y])return OFFS[y];const U=(m,d)=>Date.UTC(y,m-1,d),w=t=>new Date(t).getUTCDay(),nth=(m,k,n)=>{const t=U(m,1);return t+((k-w(t)+7)%7+7*(n-1))*DAY},lst=(m,k)=>{const t=U(m+1,0);return t-((w(t)-k+7)%7)*DAY},ob=t=>w(t)==6?t-DAY:w(t)==0?t+DAY:t;
+ const a=y%19,b=y/100|0,c=y%100,d=b>>2,e=b%4,f=(b+8)/25|0,g=(b-f+1)/3|0,h=(19*a+b-d-g+15)%30,i=c>>2,k=c%4,l=(32+2*e+2*i-h-k)%7,m=(a+11*h+22*l)/451|0,q=h+l-7*m+114,ea=U(q/31|0,q%31+1),th=nth(11,4,4);
+ return OFFS[y]=new Set([ob(U(1,1)),nth(1,1,3),nth(2,1,3),ea-2*DAY,lst(5,1),ob(U(6,19)),U(7,3),ob(U(7,4)),nth(9,1,1),th,th+DAY,U(12,24),ob(U(12,25)),U(12,31),ob(Date.UTC(y+1,0,1))])}
+const tradeDay=D=>{const d=new Date(D),w=d.getUTCDay();return w>0&&w<6&&!offs(d.getUTCFullYear()).has(D)};
+const nextTrade=D=>{do D+=DAY;while(!tradeDay(D));return D};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const cls=v=>v>0?'pos':v<0?'neg':'';
+const usd=v=>(v>0?'+':v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+/* ================= 전략 시간표 (EA·닌자 코드에서 읽은 값) ================= */
+const ST=[
+ {id:'MNQ_R',i:'MNQ',g:'Prop',acc:'3622',plan:D=>({order:kst(D,22,20),exit:et(D,16,40)})},
+ {id:'MES_V',i:'MES',g:'Prop',acc:'6576',plan:D=>({order:et(D,9,30),exit:et(D,16,40)})},
+ {id:'MGC_R',i:'MGC',g:'Prop',acc:'6576',plan:D=>({order:kst(D,14),exit:et(D,16,40)})},
+ {id:'BTC_B',g:'FX',acc:'9236',hold:1,all:1,plan:D=>({checks:[0,1,2,3,4,5,6].map(i=>et(D,-7+4*i)).filter(t=>t>=kst(D,7)&&t<kst(D,31))})},
+ {id:'US500_P',g:'FX',acc:'9236',hold:1,plan:D=>({checks:[et(D,-6),et(D,15,55)]})},
+ {id:'USDJPY_V',g:'FX',acc:'9236',plan:D=>({order:kst(D,9),exit:kst(D,29)})},
+ {id:'USTEC_I',g:'FX',acc:'9236',hold:1,plan:D=>({checks:[et(D,15,55)]})},
+ {id:'USTEC_M',g:'FX',acc:'9236',hold:1,plan:D=>({checks:new Date(D).getUTCDay()==1?[et(D,15,55)]:[]})},
+ {id:'USTEC_N',g:'FX',acc:'9236',watch:1,plan:D=>({order:et(D,10),exit:et(D,15,59),checks:[10,11,12,13,14,15].map(h=>et(D,h))})},
+ {id:'XAU_R',g:'FX',acc:'9236',plan:D=>({order:kst(D,14),exit:kst(D,29)})},
+ {id:'XAU_V',g:'FX',acc:'9236',plan:D=>({order:kst(D,9),exit:kst(D,29)})}];
+const STALE=3*6e4;   // 3분 넘게 신호가 없으면 끊김
+
+/* ================= PC가 보내는 상태 (Firebase live/MT5, live/NINJA) =================
+ raw = {at:서버가 찍은 시각, 내용은 LiveDeskFeed 파일 참고}. 상태 판 글을 읽어 예정·쉼을 알아냄 */
+const now=()=>Date.now();
+const raw={FX:null,Prop:null};let S={FX:{at:0,bal:{},s:{}},Prop:{at:0,bal:{},s:{}}};
+// "12월 22일 (화) 22:20" → 시각 (지금과 가장 가까운 해로)
+function ts(m,d,h,n,t){const y=new Date(t).getUTCFullYear();return [y-1,y,y+1].map(q=>kst(Date.UTC(q,m-1,d),h,n)).reduce((a,b)=>Math.abs(b-t)<Math.abs(a-t)?b:a)}
+function read(s,lines,t){const o={on:1},D=dayOf(t),p=s.plan(D),ready=[],no=[];
+ lines.forEach(x=>{let m;
+  if(m=x.match(/(\d+)월 (\d+)일 \(.\) (\d\d):(\d\d) 진입 준비 중/))ready.push(ts(+m[1],+m[2],+m[3],+m[4],t));
+  else if(m=x.match(/(\d+)월 (\d+)일 \(.\) 거래 없음(.*)/))no.push([cal(ts(+m[1],+m[2],12,0,t)),m[3].replace(/^\s*-\s*/,'').trim()]);
+  else if(/중단 - 낙폭/.test(x))o.skip='낙폭 중단';
+  else if(/진입선 밖/.test(x))o.wait=1;
+  else if(m=x.match(/(\d\d):(\d\d) 청산 예정/))o.exit=m[1]+':'+m[2]});
+ if(lines.some(x=>/월물 교체 필요/.test(x)))o.skip='월물 교체';
+ // 오늘 쉼: 오늘 거래일의 진입 날짜에 "거래 없음"이 적혀 있을 때 (미체결·휴무는 제외)
+ if(!o.skip&&!/낙폭|월물/.test(o.skip||'')&&(s.all||tradeDay(D))){const bad=no.filter(([,w])=>!/미체결|휴무|주말/.test(w));
+  if(s.hold?bad.length&&!ready.length:bad.some(([d])=>d==cal(p.order)))o.skip='오늘 안 함'}
+ const nx=ready.filter(x=>x>t-6e4).sort((a,b)=>a-b)[0];if(nx)o.next=nx;o.read=lines.length>0;return o}
+function digest(){const t=now();
+ const f=raw.FX;if(f){const x={at:f.at,conn:f.conn,auto:f.auto,login:f.login,bal:{9236:f.bal},eq:{9236:f.eq},s:{}};
+  ST.filter(s=>s.g=='FX').forEach(s=>{if(f.st&&f.st[s.id])x.s[s.id]=read(s,f.st[s.id],t);else if((f.off||[]).includes(s.id))x.s[s.id]={on:0};if(x.s[s.id]&&(f.ord||[]).includes(s.id))x.s[s.id].wait=2});
+  (f.pos||[]).forEach(q=>{const d=x.s[q.m]=x.s[q.m]||{};d.side=q.s;d.pnl=+q.p;d.acc='9236'});S.FX=x}
+ const n=raw.Prop;if(n){const x={at:n.at,conn:n.conn,bal:{},eq:{},peak:{},s:{}};
+  for(const a in n.acc||{}){const c=n.acc[a];x.bal[a]=c.bal;x.eq[a]=c.eq;x.peak[a]=c.peak;
+   ST.filter(s=>s.g=='Prop'&&s.acc==a).forEach(s=>{const li=c.st&&c.st[s.id];x.s[s.id]=li?read(s,li,t):(n.alive||[]).includes(s.id)?{on:1}:{on:0};if((c.ord||[]).includes(s.i))x.s[s.id].wait=2});
+   (c.pos||[]).forEach(q=>{const s=ST.find(s=>s.acc==a&&s.i==q.i),k=s?s.id:q.i,d=x.s[k]=x.s[k]||{};d.side=q.s;d.pnl=+q.p;d.acc=a})}
+  S.Prop=x}}
+
+/* ================= 그리기 ================= */
+const PANEL=[['FX','9236'],['Prop','3622'],['Prop','6576']];
+function account(g,acc,t){
+ const today=dayOf(t),live=tradeDay(today),run=[],wait=[],no=[],next={};
+ const end=kst(today,31);
+ ST.filter(s=>s.g==g&&s.acc==acc).forEach(s=>{
+  const d=S[g].s[s.id];if(!d)return;                                  // 한 번도 안 붙인 전략은 안 보임
+  const D=live||s.all?today:nextTrade(today),p=s.plan(D);
+  if(d.side){run.push([s.id,d.pnl,d.exit||(p.exit?hm(p.exit):'')]);return}   // 진행 중
+  if(d.on===0){no.push([s.id,'꺼짐']);return}
+  if(d.wait){wait.push(s.id);return}                                  // 주문은 걸렸고 아직 체결 전
+  if(d.skip){no.push([s.id,d.skip]);return}
+  let e=d.next;if(!e&&!d.read)e=p.checks?p.checks.find(x=>x>t):t<p.order?p.order:0;   // 상태 판을 접어 두면 정해진 시간표로
+  if(e&&(e<end||!live))(next[e]=next[e]||[]).push(s.id)});            // 평일엔 오늘(다음 날 07:00 전) 것만
+ for(const k in S[g].s){const d=S[g].s[k];if(d.side&&d.acc==acc&&!ST.some(s=>s.id==k))run.push([k,d.pnl,'수동'])}
+ const day=e=>cal(+e)-cal(t)>=DAY&&e-t>DAY?WD[new Date(cal(+e)).getUTCDay()]+' ':'';
+ return `<section class="a">`
+  +run.sort((a,b)=>b[1]-a[1]).map(([n,v,x])=>`<div class="r ${cls(v)}${S[g].conn===0?' still':''}" style="--d:-${Date.now()%7200}ms"><b>${esc(n)}</b><span class="v ${cls(v)}" data-v="${esc(acc+n)}">${usd(v)}</span><span class="x">${x=='수동'?'':x?x+' 청산':'조건 청산'}</span></div>`).join('')
+  +(l=>l?`<div class="ns">${l}</div>`:'')(wait.map(n=>row(n,'체결 대기중',' w')).join('')
+  +Object.keys(next).sort((a,b)=>a-b).map(e=>next[e].map(n=>row(n,day(e)+hm(+e))).join('')).join('')
+  +no.map(([n,w])=>row(n,w,' no')).join(''))+'</section>'}
+// 고정 잔액 / 실시간 잔액 / 진입 중 손익 합계
+const money=(g,acc)=>{const b=S[g].bal[acc],e=S[g].eq&&S[g].eq[acc];if(b==null||e==null)return '';
+ const f=Math.round((e-b)*100)/100,u=v=>usd(v).replace('+','');
+ return `<span class="bal"><span>${u(b)}</span><i>/</i><span>${u(e)}</span><i>/</i><b class="${cls(f)}">${usd(f)}</b></span>`};
+// Tradeify Select 50K 평가: 시작 $50,000, 목표 +$3,000, 정지선 = 마감 최고 잔액 - $2,000 (시작 + $100에서 멈춤)
+const RULE={size:50000,target:3000,dd:2000,lock:100};
+const floorOf=pk=>Math.min(pk-RULE.dd,RULE.size+RULE.lock);
+function goal(acc){
+ const now=S.Prop.eq&&S.Prop.eq[acc];if(now==null)return '';
+ const pk=Math.max(RULE.size,S.Prop.peak[acc]||0);                    // 닌자가 장 마감 뒤 저장한 최고 마감 잔액
+ const lo=floorOf(pk),hi=RULE.size+RULE.target,X=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100)),x0=X(RULE.size),x=X(now),up=now>=RULE.size,c=up?'var(--win)':'var(--loss)',u=v=>'$'+Math.round(v).toLocaleString('en-US');
+ return `<div class="gb" role="img" aria-label="정지 ${u(lo)}, 시작 ${u(RULE.size)}, 현재 ${u(now)}, 목표 ${u(hi)}"><i class="ln"></i><i class="fl" style="left:${Math.min(x0,x)}%;width:${Math.abs(x-x0)}%;background:${c}"></i>${lo<RULE.size?`<i class="t0" style="left:${x0}%"></i>`:''}<i class="me" style="left:clamp(9px,${x}%,calc(100% - 9px));background:${c}"></i><span class="nw" style="left:clamp(26px,${x}%,calc(100% - 26px))">${u(now)}</span><span class="lb a0"><b>${u(lo)}</b></span>${x0>=26?`<span class="lb" style="left:${x0}%"><b>${u(RULE.size)}</b></span>`:''}<span class="lb a1"><b>${u(hi)}</b></span></div>`}
+const row=(n,w,c='')=>`<div class="n${c}">${n}<span>${w}</span></div>`;
+// 잔액 줄: 한 줄에 꽉 차는 가장 큰 글씨 (최대 22px)
+function fit(){document.querySelectorAll('.bal').forEach(e=>{e.style.fontSize='22px';const w=[...e.children].reduce((a,c)=>a+c.getBoundingClientRect().width,0)+16,W=e.clientWidth-22;if(w>W)e.style.fontSize=Math.floor(22*W/w*2)/2+'px'})}
+addEventListener('resize',fit);
+/* ================= 펼친 매매일지 (매매일지 앱과 같은 계산) ================= */
+let opened='',shown=null,more=8,jr=false;
+const sess=x=>dayOf(x)-0;                                             // 새벽 거래는 전날 거래로 묶음
+// 매매일지(TradeJournal)와 같은 Firebase 기록. 규칙 외 거래·입출금 중복 판단도 같은 규칙
+let TRADES=[],MONEY=[],BAL=[],CFG={money:[],notes:{}},MNA=[];
+const last4=a=>String(a||'').slice(-4);
+const isX=x=>{const v=(CFG.notes||{})['x:'+x.key];return v=='1'||(v!='0'&&/^자동청산|주간 최소/.test(x.why||''))};
+function books(){const C=CFG.money||[],used=new Set();
+ const auto=MNA.filter(x=>{const i=C.findIndex((m,j)=>!used.has(j)&&m.p=='FX'&&m.k==x.k&&(!m.acc||m.acc==x.acc)&&Math.abs(m.a-x.a)<=1&&Math.abs(Date.parse(m.d)-Date.parse(x.d))<=DAY);if(i<0)return true;used.add(i);return false});
+ MONEY=C.concat(auto).map(m=>({g:m.p,acc:m.acc?last4(m.acc):'',k:m.k,a:+m.a,day:m.d})).sort((a,b)=>a.day<b.day?-1:1)}
+const krw=v=>'₩'+v.toLocaleString('ko-KR');
+const stat=l=>{const n=l.length,w=l.filter(x=>x.pnl>0).length,sum=l.reduce((a,x)=>a+x.pnl,0);return{n,w,sum,wr:n?Math.round(w/n*100):0,avg:n?sum/n:0}};
+const sum=l=>l.reduce((a,x)=>a+x.pnl,0);
+const usd0=v=>(v>0?'+':v<0?'-':'')+'$'+Math.round(Math.abs(v)).toLocaleString('en-US');
+function chart(g,l,bal,acc){
+ // l = 이 계좌 기록(오래된 순). 매매일지와 같은 방식: FX는 청산 때 찍힌 잔고, Prop은 하루 마감 잔고로 맞춤
+ const by={};l.forEach(x=>{const d=sess(x.en);(by[d]=by[d]||[]).push(x)});const days=Object.keys(by).map(Number).sort((a,c)=>a-c);
+ let base,b,v=0,pk,P;const dd=g=='Prop'?RULE.dd:0,key=d=>new Date(d).toISOString().slice(0,10);
+ if(g=='Prop')base=RULE.size;else{const f=l.find(x=>x.bal!=null);base=f?f.bal-sum(l.slice(0,l.indexOf(f)+1)):bal-sum(l)}
+ b=pk=base;P=[{n:'시작',b,v:0,q:floorOf(pk)}];
+ const snap=(lo,hi)=>BAL.filter(x=>x.acc==acc&&x.day>lo&&x.day<=hi).sort((a,c)=>a.day<c.day?-1:1);let ld='';
+ days.forEach(d=>{const x=new Date(d),k=key(d);
+  if(g=='Prop'){const pre=snap(ld,key(d-DAY));pre.forEach(z=>{b=z.b;pk=Math.max(pk,b);ld=z.day});b+=sum(by[d]);const s=snap(ld,k).pop();if(s){b=s.b;ld=s.day}v=b-base;pk=Math.max(pk,b)}
+  else by[d].forEach(z=>{b=z.bal!=null?z.bal:b+z.pnl;v+=z.pnl});
+  P.push({n:(x.getUTCMonth()+1)+'/'+x.getUTCDate(),b,v,q:floorOf(pk)})});
+ if(P.length>7)P=P.slice(-7);
+ const W=340,T=24,PH=130,n=P.length,vs=P.map(x=>x.b).concat(base,dd?P.map(x=>x.q):[]);let lo=Math.min(...vs),hi=Math.max(...vs);const m=(hi-lo)*.08||10;lo-=m;hi+=m;
+ const X=i=>n==1?W/2:22+i*(W-44)/(n-1),Y=v=>T+(hi-v)*PH/(hi-lo),c=v=>v>=0?'#3ccf86':'#ff7378',tx=(x,y,f,t,z=11,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" fill="${f}" font-size="${z}" style="paint-order:stroke;stroke:#1b2431;stroke-width:3px">${t}</text>`;
+ let h=`<line x1="0" x2="${W}" y1="${Y(base)}" y2="${Y(base)}" stroke="#5b697b" stroke-dasharray="4 3"/>`;
+ if(dd){h+=`<path d="${P.map((x,i)=>i?`L${X(i)} ${Y(P[i-1].q)}L${X(i)} ${Y(x.q)}`:`M0 ${Y(x.q)}`).join('')}L${W} ${Y(P[n-1].q)}" fill="none" stroke="#ff7378" stroke-dasharray="5 3"/>`+tx(W-2,Y(P[n-1].q)-6,'#ff7378','정지선 '+usd0(P[n-1].q).slice(1),11,'end')}
+ P.forEach((x,i)=>{if(i)h+=`<line x1="${X(i-1)}" y1="${Y(P[i-1].b)}" x2="${X(i)}" y2="${Y(x.b)}" stroke="${c((x.v+P[i-1].v)/2)}" stroke-width="2.5" stroke-linecap="round"/>`});
+ P.forEach((x,i)=>{const v=x.v,z=x.n=='시작';h+=`<circle cx="${X(i)}" cy="${Y(x.b)}" r="3.8" fill="${z?'#a3b0c0':c(v)}"/>`+(z?'':tx(X(i),Y(x.b)+(v>=0?-9:17),c(v),usd0(v)))+tx(X(i),T+PH+18,'#a3b0c0',x.n)});
+ return `<svg viewBox="0 0 ${W} ${T+PH+24}" role="img" aria-label="날짜별 누적 손익">${h}</svg>`}
+function detail(g,acc){
+ const l=TRADES.filter(x=>x.acc==acc),ok=l.filter(x=>!isX(x)),a=stat(ok),tot=sum(l),lb=[...l].reverse().find(x=>x.bal!=null),bal=S[g].bal[acc]??(lb?lb.bal:RULE.size),days={},ids=[...new Set(ok.map(x=>x.id))];
+ if(!DATA)return '<section class="dt">기록을 불러오는 중</section>';
+ l.forEach(x=>{const d=sess(x.en);(days[d]=days[d]||[]).unshift(x)});const D=Object.keys(days).sort((x,y)=>y-x),c=(n,v,k='')=>`<div><span>${n}</span><b class="${k}">${v}</b></div>`;
+ const mo=MONEY.filter(x=>x.g==g&&(!x.acc||x.acc==acc)).reverse(),m$=v=>g=='Prop'?krw(v):usd(v).replace('+',''),tin=mo.reduce((a,x)=>a+(x.k=='in'?x.a:0),0),tout=mo.reduce((a,x)=>a+(x.k=='out'?x.a:0),0);
+ return `<section class="dt"><h4>잔액 변화<small>${usd(bal).replace('+','')}</small></h4>${chart(g,l,bal,acc)}
+ <h4>요약</h4><div class="ss">${c('누적 순익',usd(tot),cls(tot))}${c('거래',a.n+'회')}${c('승률',a.wr+'%')}${c('거래당 평균',usd(a.avg),cls(a.avg))}${c('승 / 패',a.w+' / '+(a.n-a.w))}${c('30회 판정',a.n<30?(30-a.n)+'회 남음':'가능')}</div>
+ ${ids.length>1?`<h4>전략별 성적</h4>${ids.map(i=>[i,stat(ok.filter(x=>x.id==i))]).sort((x,y)=>y[1].sum-x[1].sum).map(([i,q])=>`<div class="sg"><b>${esc(i)}</b><span>${q.w}승 ${q.n-q.w}패, ${q.wr}%</span><b class="${cls(q.sum)}">${usd(q.sum)}</b></div>`).join('')}`:''}
+ <h4>${g=='Prop'?'입금 (계좌 비용)':'입금, 출금'}</h4><div class="ss">${c('총 입금',m$(tin))}${c('총 출금',m$(tout))}${c('원금 회수',tin?(tout/tin*100).toFixed(0)+'%':'-')}</div>${mo.map(x=>`<div class="mn"><span>${+x.day.slice(5,7)}/${+x.day.slice(8,10)}</span>${x.k=='in'?'입금':'출금'}<b>${m$(x.a)}</b></div>`).join('')}
+ <button class="jt" data-jr aria-expanded="${jr}"><span>매매일지<small>${l.length}건</small></span></button>${!jr?'':D.slice(0,more).map(d=>{const t=stat(days[d]).sum;return `<div class="dy"><span>${dl(+d)}</span><span class="${cls(t)}">${usd(t)}</span></div>`+days[d].map(x=>`<div class="tr"><span class="wl${isX(x)?' x':x.pnl>0?'':' l'}">${isX(x)?'외':x.pnl>0?'승':'패'}</span><div>${esc(x.id)} ${esc(x.side)}<small>${esc(x.q)}, ${hm(x.en)}~${hm(x.ex)} ${esc(x.why)}</small></div><span class="amt ${cls(x.pnl)}">${usd(x.pnl)}</span></div>`).join('')}).join('')}
+ ${jr&&D.length>more?'<button class="mb" data-more>지난 기록 더 보기</button>':''}<button class="mb" data-open="${acc}">접기</button></section>`}
+$('#main').onclick=e=>{
+ if(e.target.closest('[data-jr]')){jr=!jr;more=8;render();document.querySelector('[data-jr]').focus({preventScroll:true});return}
+ if(e.target.closest('[data-more]')){more+=20;render();return}
+ const b=e.target.closest('[data-open]');if(!b)return;const k=b.dataset.open,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ opened=opened==k?'':k;more=8;jr=false;if(!opened)shown=null;render();
+ const card=document.querySelector(`[data-k="${k}"]`),d=card.querySelector('.dt');card.querySelector('[data-open]').focus({preventScroll:true});
+ if(d&&!calm)d.animate([{clipPath:'inset(0 0 100% 0)',opacity:0},{clipPath:'inset(0 0 0 0)',opacity:1}],{duration:320,easing:'ease-out'});
+ if(card.getBoundingClientRect().top<0||opened)scrollTo({top:card.offsetTop-14,behavior:calm?'auto':'smooth'})};
+// 어디가 꺼졌는지 구분. PC는 프로그램마다 at(마지막 신호), conn(서버 연결), auto(자동매매 버튼)를 올림
+// 한쪽 신호만 끊기면 PC는 살아 있으니 그 프로그램 문제, 둘 다 끊기면 PC나 인터넷 문제
+const NAME={FX:'MT5',Prop:'닌자'};
+function trouble(g,t){const dead=k=>t-S[k].at>STALE,we=new Date(dayOf(t)).getUTCDay()%6==0,o=g=='FX'?'Prop':'FX';
+ if(!navigator.onLine)return ['휴대폰 인터넷 끊김','연결되면 다시 보여'];
+ if(dead(g)&&!S[g].at)return [NAME[g]+' 신호 없음','PC에서 아직 한 번도 안 왔어'];
+ if(dead(g))return [dead(o)?'PC 꺼짐 또는 인터넷 끊김':NAME[g]+' 꺼짐','마지막 신호 '+(t-S[g].at>DAY/2?dl(cal(S[g].at))+' ':'')+hm(S[g].at)];
+ if(g=='FX'&&S.FX.login&&S.FX.login!='9236')return ['MT5 다른 계좌로 로그인됨','지금 계좌 '+S.FX.login];
+ if(S[g].conn===0&&!(g=='Prop'&&we))return [NAME[g]+' 서버 연결 끊김','손익이 멈춰 있을 수 있어'];
+ if(S[g].auto===0)return ['MT5 자동매매 꺼짐','EA 진입·청산이 안 돼. 버튼을 켜야 해'];return null}
+// 주말(토 07:00~월 07:00)에만: 이번 주 월요일 07:00부터 청산된 거래의 순익 (입출금 제외)
+function week(acc,t){if(!DATA)return '';const D=dayOf(t),w=new Date(D).getUTCDay();if(w>0&&w<6)return '';
+ const a=kst(D-((w+6)%7)*DAY,7),v=+TRADES.filter(x=>x.acc==acc&&x.ex>=a&&x.ex<=t).reduce((q,x)=>q+x.pnl,0).toFixed(2);
+ return `<span class="wk">이번 주<b class="${cls(v)}">${usd(v)}</b></span>`}
+// FX는 항상 맨 위. Prop은 진입 중인 계좌가 위로, 둘 다 같으면 원래 순서
+const running=(g,acc)=>Object.values(S[g].s).some(d=>d.side&&d.acc==acc);
+const order=t=>{const up=([g,a])=>g=='FX'?2:t-S[g].at<=STALE&&running(g,a)?1:0;const k=opened&&shown?shown:[...PANEL].sort((a,b)=>up(b)-up(a));return shown=k};   // 펼쳐 보는 동안엔 순서를 안 바꿈
+// 손익 숫자가 바뀌면 오른 건 위로, 내린 건 아래로 톡 움직임
+let seen={},pos={};
+function bump(){const n={},q={},calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ // 손익 순서가 바뀐 전략 카드는 미끄러지듯 자리 이동 (계좌 박스 안 위치 기준)
+ document.querySelectorAll('.r').forEach(e=>{const k=e.querySelector('.v').dataset.v,y=e.offsetTop-e.parentNode.offsetTop;q[k]=y;if(!calm&&k in seen&&k in pos&&pos[k]!=y)e.animate([{transform:`translateY(${pos[k]-y}px)`},{transform:'none'}],{duration:350,easing:'ease-out'})});pos=q;
+ document.querySelectorAll('[data-v]').forEach(e=>{const k=e.dataset.v,v=+e.textContent.replace(/[$,+]/g,'');n[k]=v;
+ if(k in seen&&seen[k]!=v&&!matchMedia('(prefers-reduced-motion:reduce)').matches)e.animate([{transform:`translateY(${v>seen[k]?9:-9}px)`,opacity:.2},{transform:'none',opacity:1}],{duration:380,easing:'ease-out'})});seen=n}
+// Prop 순서가 바뀌었을 때만 미끄러지듯 이동
+let last='';
+function slide(was){const els=[...document.querySelectorAll('.p')],k=els.map(e=>e.dataset.k).join();
+ if(last&&k!=last&&!matchMedia('(prefers-reduced-motion:reduce)').matches)els.filter(e=>e.classList.contains('Prop')).forEach(e=>{const d=was[e.dataset.k]-e.offsetTop;if(d)e.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:350,easing:'ease-out'})});last=k}
+function render(){
+ const t=now(),was={};document.querySelectorAll('.p').forEach(e=>was[e.dataset.k]=e.offsetTop);
+ $('#main').innerHTML='<h1>LiveDesk</h1>'+order(t).map(([g,acc])=>{const lost=t-S[g].at>STALE,bad=trouble(g,t);
+  return `<article class="p ${g}" data-k="${acc}"><div class="hd"><h2><button data-open="${acc}" aria-expanded="${opened==acc}">${g} ${acc}${week(acc,t)}</button></h2>${bad?`<p class="lost"><b>${bad[0]}</b>${bad[1]}</p>`:''}${lost?'':(g=='Prop'?goal(acc):'')+money(g,acc)}</div>${lost?'':account(g,acc,t)}${opened==acc?detail(g,acc):''}</article>`}).join('');
+ fit();slide(was);bump();}
+
+/* ================= Firebase ================= */
+let DATA=false,USER=null;
+const hello=(m,b)=>{$('#main').innerHTML=`<h1>LiveDesk</h1><div class="hi">${m}${b?`<button id="in">${b}</button>`:''}</div>`};
+let queued=0;const draw=()=>{if(!USER||queued)return;queued=1;requestAnimationFrame(()=>{queued=0;if(!USER||!LIVE&&navigator.onLine)return;digest();render()})};
+let LIVE=false;
+(function(){
+ if(!window.firebase){hello('인터넷 연결을 확인하고 새로고침해 줘.');return}
+ firebase.initializeApp({apiKey:"AIzaSyDJaii-KS6ApVIDej1PbPlpHcabuBswwd4",authDomain:"trading-log-aa229.firebaseapp.com",projectId:"trading-log-aa229",storageBucket:"trading-log-aa229.firebasestorage.app",messagingSenderId:"403263992182",appId:"1:403263992182:web:faefbc6308b0960e4c8a57"});
+ const au=firebase.auth(),db=firebase.firestore(),ms=v=>v&&v.toMillis?v.toMillis():0;let live=[],logs=[],got={};
+ const deny=e=>{console.log(e);if(e&&e.code=='permission-denied'){USER=null;stop(live);stop(logs);hello(`${esc(au.currentUser&&au.currentUser.email)} 계정으로는 볼 수 없어. Firebase 규칙을 게시했는지, 계정이 맞는지 확인해 줘.`,'다른 계정으로 로그인')}};
+ const stop=l=>{l.forEach(f=>f());l.length=0};
+ // 화면을 볼 때만 실시간으로 받음 (무료 읽기 한도 아끼기)
+ function watch(){stop(live);got={};LIVE=false;if(!USER||document.hidden)return;
+  [['FX','MT5'],['Prop','NINJA']].forEach(([g,id])=>live.push(db.collection('live').doc(id).onSnapshot(d=>{got[g]=1;
+   if(d.exists){try{const x=d.data({serverTimestamps:'estimate'});raw[g]={...JSON.parse(x.j),at:ms(x.at)}}catch(e){console.log(e)}}
+   LIVE=got.FX&&got.Prop;draw()},deny)))}
+ function books2(){books();DATA=true;draw()}
+ function history(){stop(logs);const T=db.collection('trades');
+  logs.push(T.orderBy('exitTime','desc').limit(1000).onSnapshot(q=>{TRADES=q.docs.map(d=>{const x=d.data(),fx=x.platform!='Prop';return{key:d.id,acc:last4(x.account),id:String(x.strategy||'').replace(/_TF$/,'').replace(/_\d{4}$/,''),side:x.side||'',q:(+x.qty||0)+(fx?'랏':'계약'),en:ms(x.entryTime)||ms(x.exitTime),ex:ms(x.exitTime),pnl:+x.pnl||0,why:x.reason||'',bal:x.balance!=null?+x.balance:null}}).sort((a,b)=>a.ex-b.ex);books2()},deny));
+  logs.push(T.where('kind','==','balance').onSnapshot(q=>{BAL=q.docs.map(d=>{const x=d.data();return{acc:last4(x.account),day:x.day||'',b:+x.balance||0}});draw()},deny));
+  logs.push(T.where('kind','==','money').onSnapshot(q=>{MNA=q.docs.map(d=>{const x=d.data();return{p:'FX',d:new Date(ms(x.time)+9*H).toISOString().slice(0,10),k:x.flow=='out'?'out':'in',a:Math.abs(+x.amount||0),acc:String(x.account||'')}});books2()},deny));
+  logs.push(db.collection('app').doc('journal').onSnapshot(d=>{if(d.exists)CFG=d.data();books2()},deny))}
+ const login=()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});au.signInWithPopup(p).catch(e=>{const c=e&&e.code||'';if(/popup-blocked|operation-not-supported|web-storage/.test(c))au.signInWithRedirect(p);else if(!/popup-closed|cancelled/.test(c))hello('로그인이 안 됐어: '+esc(c||e.message),'다시 로그인')})};
+ document.addEventListener('click',e=>{if(e.target.id=='in')login()});
+ document.addEventListener('visibilitychange',watch);
+ addEventListener('online',()=>{watch();draw()});addEventListener('offline',draw);
+ au.getRedirectResult().catch(()=>{});
+ au.onAuthStateChanged(u=>{USER=u;stop(live);stop(logs);got={};LIVE=false;DATA=false;if(!u){hello('전략 상태를 보려면 매매일지와 같은 구글 계정으로 로그인해 줘.','구글 로그인');return}hello('상태를 불러오는 중이야.');watch();history()});
+ setInterval(draw,1e4);   // 시간이 지나 바뀌는 표시(예정·끊김) 갱신
+})();
+</script>
+</body>
+</html>
