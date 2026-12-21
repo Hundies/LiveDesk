@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#10161f">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <title>LiveDesk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -18,7 +19,7 @@
 html{background:var(--bg)}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all}
 main{max-width:520px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
 .p{background:var(--card);border-radius:16px;padding:0 14px 8px;overflow:hidden;border:1px solid #2b3747}
-h1{font-size:44px;line-height:1;margin:4px 2px 0;letter-spacing:-1.1px;width:max-content;color:#8794a8}   /* 회색 = 연결 중 */
+h1{font-family:'Abril Fatface',Georgia,serif;font-weight:400;font-size:44px;line-height:1.1;margin:4px 2px 0;letter-spacing:.01em;width:max-content;color:#8794a8}   /* 회색 = 연결 중 */
 h1.b{color:#ff5c5c}   /* 빨강 = 확인 필요 */
 h1.g{background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%) 130% 0/300% 100% no-repeat,linear-gradient(90deg,#ff6b6b,#ffa94d,#ffe066,#63e6a0,#5cc8ff,#7d9bff,#d08bff);-webkit-background-clip:text;background-clip:text;color:transparent;animation:ok 3.2s var(--d,0s) linear infinite}   /* 무지개 반짝 = 정상 */
 @keyframes ok{0%{background-position:100% 0,0 0}60%,100%{background-position:0 0,0 0}}@media(prefers-reduced-motion:reduce){h1.g{animation:none}}
