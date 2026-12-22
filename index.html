@@ -170,23 +170,27 @@ function digest(){const t=now();
 /* ================= 그리기 ================= */
 const PANEL=[['FX','9236'],['Prop','3622'],['Prop','6576']];
 function account(g,acc,t){
- const today=dayOf(t),live=tradeDay(today),run=[],wait=[],no=[],next={};
+ const today=dayOf(t),live=tradeDay(today),run=[],wait=[],no=[],rest=[],next={};
  const end=kst(today,31);
  ST.filter(s=>s.g==g&&s.acc==acc).forEach(s=>{
-  const d=S[g].s[s.id];if(!d)return;                                  // 한 번도 안 붙인 전략은 안 보임
+  const d=S[g].s[s.id];if(!d){rest.push([s.id,'신호 없음']);return}       // 신호가 없어도 목록에는 항상 표시
   const D=live||s.all?today:nextTrade(today),p=s.plan(D);
   if(d.side){run.push([s.id,d.pnl,d.exit||(p.exit?hm(p.exit):'')]);return}   // 진행 중
   if(d.on===0){no.push([s.id,'꺼짐']);return}
   if(d.wait){wait.push(s.id);return}                                  // 주문은 걸렸고 아직 체결 전
   if(d.skip){no.push([s.id,d.skip]);return}
   let e=d.next;if(!e&&!d.read)e=p.checks?p.checks.find(x=>x>t):t<p.order?p.order:0;   // 상태 판을 접어 두면 정해진 시간표로
-  if(e&&(e<end||!live))(next[e]=next[e]||[]).push(s.id)});            // 평일엔 오늘(다음 날 07:00 전) 것만
+  if(e&&(e<end||!live)){(next[e]=next[e]||[]).push(s.id);return}
+  if(!e)e=p.checks?p.checks.find(x=>x>t):t<p.order?p.order:0;          // 남은 시간이 없어도 빠지지 않게
+  const n=e?(dayOf(e)-today)/DAY:0;
+  rest.push([s.id,e?(n<1?'':n==1?'내일 ':WD[new Date(dayOf(e)).getUTCDay()]+' ')+hm(e):p.checks&&!p.checks.length?'오늘 없음':'오늘 끝'])});
  for(const k in S[g].s){const d=S[g].s[k];if(d.side&&d.acc==acc&&!ST.some(s=>s.id==k))run.push([k,d.pnl,'수동'])}
  const day=e=>cal(+e)-cal(t)>=DAY&&e-t>DAY?WD[new Date(cal(+e)).getUTCDay()]+' ':'';
  return `<section class="a">`
   +run.sort((a,b)=>b[1]-a[1]).map(([n,v,x])=>`<div class="r ${cls(v)}${S[g].conn===0?' still':''}" style="--d:-${Date.now()%7200}ms"><b>${esc(n)}</b><span class="v ${cls(v)}" data-v="${esc(acc+n)}">${usd(v)}</span><span class="x">${x=='수동'?'':x?x+' 청산':'조건 청산'}</span></div>`).join('')
   +(l=>l?`<div class="ns">${l}</div>`:'')(wait.map(n=>{const v=S[g].s[n]&&S[g].s[n].lv;if(!v)return row(n,'체결 대기중',' w');const o=lvOpen==n;return `<button class="n w" data-lv="${esc(n)}" aria-expanded="${o}">${esc(n)}<span>체결 대기중</span></button>`+(o?lvc(v):'')}).join('')
   +Object.keys(next).sort((a,b)=>a-b).map(e=>next[e].map(n=>row(n,day(e)+hm(+e))).join('')).join('')
+  +rest.map(([n,w])=>row(n,w)).join('')
   +no.map(([n,w])=>row(n,w,' no')).join(''))+'</section>'}
 // 고정 잔액 / 실시간 잔액 / 진입 중 손익 합계
 const money=(g,acc)=>{const b=S[g].bal[acc],e=S[g].eq&&S[g].eq[acc];if(b==null||e==null)return '';
