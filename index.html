@@ -173,10 +173,10 @@ function account(g,acc,t){
  const today=dayOf(t),live=tradeDay(today),run=[],wait=[],no=[],rest=[],next={};
  const end=kst(today,31);
  ST.filter(s=>s.g==g&&s.acc==acc).forEach(s=>{
-  const d=S[g].s[s.id];if(!d){rest.push([s.id,'신호 없음']);return}       // 신호가 없어도 목록에는 항상 표시
+  const d=S[g].s[s.id];if(!d)return;                                        // 신호 없는(안 쓰는) 전략은 숨김
   const D=live||s.all?today:nextTrade(today),p=s.plan(D);
   if(d.side){run.push([s.id,d.pnl,d.exit||(p.exit?hm(p.exit):'')]);return}   // 진행 중
-  if(d.on===0){no.push([s.id,'꺼짐']);return}
+  if(d.on===0)return;                                 // 꺼진 전략도 숨김
   if(d.wait){wait.push(s.id);return}                                  // 주문은 걸렸고 아직 체결 전
   if(d.skip){no.push([s.id,d.skip]);return}
   let e=d.next;if(!e&&!d.read)e=p.checks?p.checks.find(x=>x>t):t<p.order?p.order:0;   // 상태 판을 접어 두면 정해진 시간표로
