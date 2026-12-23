@@ -161,11 +161,11 @@ function digest(){const t=now();
   ST.filter(s=>s.g=='FX').forEach(s=>{if(f.st&&f.st[s.id])x.s[s.id]=read(s,f.st[s.id],t);else if((f.off||[]).includes(s.id))x.s[s.id]={on:0};if(x.s[s.id]&&(f.ord||[]).includes(s.id))x.s[s.id].wait=2});
   (f.pos||[]).forEach(q=>{const d=x.s[q.m]=x.s[q.m]||{};d.side=q.s;d.pnl=+q.p;d.acc='9236'});
   (f.pl||[]).forEach(q=>{if(x.s[q.m])x.s[q.m].pl={e:+q.e,sl:+q.sl,tp:+q.tp,c:+q.c,h:(q.h||[]).map(Number)}});
-  (f.lv||[]).forEach(q=>{if(x.s[q.m])x.s[q.m].lv={h:+q.h,l:+q.l,c:+q.c}});S.FX=x}
+  (f.lv||[]).forEach(q=>{if(x.s[q.m])x.s[q.m].lv={h:+q.h,l:+q.l,c:+q.c,p:(q.ph||[]).map(Number)}});S.FX=x}
  const n=raw.Prop;if(n){const x={at:n.at,conn:n.conn,bal:{},eq:{},peak:{},s:{}};
   for(const a in n.acc||{}){const c=n.acc[a];x.bal[a]=c.bal;x.eq[a]=c.eq;x.peak[a]=c.peak;
    ST.filter(s=>s.g=='Prop'&&s.acc==a).forEach(s=>{const li=c.st&&c.st[s.id];x.s[s.id]=li?read(s,li,t):(n.alive||[]).includes(s.id)?{on:1}:{on:0};if((c.ord||[]).includes(s.i))x.s[s.id].wait=2});
-   (c.lv||[]).forEach(q=>ST.filter(s=>s.acc==a&&s.i==q.i).forEach(s=>{if(x.s[s.id])x.s[s.id].lv={h:+q.h,l:+q.l,c:+q.c}}));
+   (c.lv||[]).forEach(q=>ST.filter(s=>s.acc==a&&s.i==q.i).forEach(s=>{if(x.s[s.id])x.s[s.id].lv={h:+q.h,l:+q.l,c:+q.c,p:(q.ph||[]).map(Number)}}));
    (c.pos||[]).forEach(q=>{const s=ST.find(s=>s.acc==a&&s.i==q.i),k=s?s.id:q.i,d=x.s[k]=x.s[k]||{};d.side=q.s;d.pnl=+q.p;d.acc=a;if(+q.e)d.pl={e:+q.e,sl:+q.sl,tp:+q.tp,c:+q.c,h:(q.h||[]).map(Number)}})}
   S.Prop=x}}
 
@@ -208,10 +208,12 @@ function goal(acc){
  const lo=floorOf(pk),hi=RULE.size+RULE.target,X=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100)),x0=X(RULE.size),x=X(now),up=now>=RULE.size,c=up?'var(--win)':'var(--loss)',u=v=>'$'+Math.round(v).toLocaleString('en-US');
  return `<div class="gb" role="img" aria-label="정지 ${u(lo)}, 시작 ${u(RULE.size)}, 현재 ${u(now)}, 목표 ${u(hi)}"><i class="ln"></i><i class="fl" style="left:${Math.min(x0,x)}%;width:${Math.abs(x-x0)}%;background:${c}"></i>${lo<RULE.size?`<i class="t0" style="left:${x0}%"></i>`:''}<i class="me" style="left:clamp(9px,${x}%,calc(100% - 9px));background:${c}"></i><span class="nw" style="left:clamp(26px,${x}%,calc(100% - 26px))">${u(now)}</span><span class="lb a0"><b>${u(lo)}</b></span>${x0>=26?`<span class="lb" style="left:${x0}%"><b>${u(RULE.size)}</b></span>`:''}<span class="lb a1"><b>${u(hi)}</b></span></div>`}
 const row=(n,w,c='')=>`<div class="n${c}">${n}<span>${w}</span></div>`;
-// 진입 대기 칩을 누르면 위 선(매수)·아래 선(매도)과 현재가 점만 보이는 작은 그림
-const lvc=({h,l,c})=>{const H=8,L=36,both=h>0&&l>0;let y=both?L-(c-l)/(h-l)*(L-H):h>0?(c>h?3:L):(c<l?41:H);y=Math.max(3,Math.min(41,y));
- const ln=(v,t,k)=>v>0?`<line x1="36" x2="296" y1="${k}" y2="${k}" stroke="${t=='매수'?'var(--win)':'var(--loss)'}" stroke-width="2.5" stroke-linecap="round"/><text x="0" y="${k+4}">${t}</text>`:'';
- return `<div class="lvc"><svg viewBox="0 0 300 44" role="img" aria-label="진입선과 현재가">${ln(h,'매수',H)}${ln(l,'매도',L)}${c>0?`<circle cx="166" cy="${y}" r="6" fill="#fff"/>`:''}</svg></div>`};
+// 진입 대기 칩을 누르면: 5분 종가 선 + 매수·매도 진입선 + 파동 치는 현재가 점. 숫자는 안 보임
+const lvc=({h,l,c,p=[]})=>{const L=[[h,'매수','var(--win)'],[l,'매도','var(--loss)']].filter(x=>x[0]>0);
+ const P=p.filter(v=>v>0).concat(c>0?[c]:[]),vs=L.map(x=>x[0]).concat(P),hi=Math.max(...vs),lo=Math.min(...vs),Y=v=>hi>lo?10+(hi-v)/(hi-lo)*80:50;
+ let last=-99;const t=L.map(([v,n,col])=>({y:Y(v),n,col})).sort((a,b)=>a.y-b.y);t.forEach(x=>{x.ty=Math.max(x.y,last+12);last=x.ty});
+ const X=i=>P.length>1?36+i/(P.length-1)*186:222,H=Math.max(100,last+8),dot=`cx="${X(P.length-1)}" cy="${Y(c)}" r="3.5" fill="#fff"`;
+ return `<div class="lvc p"><svg viewBox="0 0 300 ${H}" role="img" aria-label="진입선과 가격 선">${t.map(x=>`<line x1="34" x2="296" y1="${x.y}" y2="${x.y}" stroke="${x.col}" stroke-width="1.2" opacity=".6"/><text x="0" y="${x.ty+4}">${x.n}</text>`).join('')}${P.length>1?`<polyline points="${P.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="#aab6c4" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>`:''}${c>0?`<circle class="rp" style="animation-delay:-${Date.now()%1800}ms" ${dot}/><circle ${dot}/>`:''}</svg></div>`};
 // 진입 중 카드를 누르면 나오는 선 차트: 5분 종가 선(본전보다 이익이면 초록, 손해면 빨강) + 손절·본전·목표선 + 현재가 점. 숫자는 안 보임
 const pvc=({e,sl,tp,c,h=[]},side)=>{const L=[[sl,'손절','var(--loss)'],[e,'본전','#aab6c4'],[tp,'목표','var(--win)']].filter(l=>l[0]>0);
  const P=h.filter(v=>v>0).concat(c>0?[c]:[]),vs=L.map(l=>l[0]).concat(P),hi=Math.max(...vs),lo=Math.min(...vs),Y=v=>hi>lo?10+(hi-v)/(hi-lo)*80:50,ey=Y(e);
