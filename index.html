@@ -107,6 +107,10 @@ const nthSun=(y,m,n)=>{const d=new Date(Date.UTC(y,m,1)).getUTCDay();return Date
 const dst=D=>{const y=new Date(D).getUTCFullYear();return D>=nthSun(y,2,2)&&D<nthSun(y,10,1)};
 const kst=(D,h,m=0)=>D-9*H+h*H+m*6e4;
 const et=(D,h,m=0)=>D+(dst(D)?4:5)*H+h*H+m*6e4;
+// 서버 시각(뉴욕+7)·런던 시각
+const srv=(D,h,m=0)=>et(D,h-7,m);
+const lsun=(y,m)=>{const e=Date.UTC(y,m,31);return e-new Date(e).getUTCDay()*DAY};
+const lon=(D,h,m=0)=>{const y=new Date(D).getUTCFullYear();return D+(D>=lsun(y,2)&&D<lsun(y,9)?-1:0)*H+h*H+m*6e4};
 const dayOf=t=>Math.floor((t+2*H)/DAY)*DAY;          // 한국 07:00 기준 날짜
 const cal=t=>Math.floor((t+9*H)/DAY)*DAY;            // 실제 한국 달력 날짜
 const hm=t=>{const d=new Date(t+9*H);return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())};
@@ -122,20 +126,56 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const cls=v=>v>0?'pos':v<0?'neg':'';
 const usd=v=>(v>0?'+':v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 /* ================= 전략 시간표 (EA·닌자 코드에서 읽은 값) ================= */
+const wd=D=>new Date(D).getUTCDay()%6!=0;
+// 월말 영업일 (USD_M EA와 같은 규칙: 주말·성금요일·5월 마지막 월요일만 뺌)
+function monthEnd(D){const at=(y,m)=>{let d=Date.UTC(y,m+1,0);for(;;d-=DAY){const x=new Date(d),w=x.getUTCDay(),gf=[...offs(y)].some(o=>o==d&&new Date(o).getUTCDay()==5&&(x.getUTCMonth()==2||x.getUTCMonth()==3));
+ if(w>0&&w<6&&!gf&&!(x.getUTCMonth()==4&&w==1&&x.getUTCDate()>=25))return d}};
+ const x=new Date(D),y=x.getUTCFullYear(),m=x.getUTCMonth(),a=at(y,m);return a>=D?a:at(y,m+1)}
+// 고토비: 5·10·15·20·25·30일(2월은 말일), 주말이면 앞 평일
+function gotobi(D){for(;;D+=DAY){const x=new Date(D),y=x.getUTCFullYear(),m=x.getUTCMonth();
+ for(const n of [5,10,15,20,25,30]){let d=Date.UTC(y,m,n);if(new Date(d).getUTCMonth()!=m)d=Date.UTC(y,m+1,0);while(!wd(d))d-=DAY;if(d==D)return D}}}
+const P7=(id,plan,o={})=>({id,g:'Prop',acc:'Sim101',p7:1,plan,...o});
+const FX=(id,plan,o={})=>({id,g:'FX',acc:'9236',plan,...o});
+const one=(a,b)=>D=>({order:a(D),exit:b(D)});
 const ST=[
  {id:'MNQ_R',i:'MNQ',g:'Prop',acc:'3622',plan:D=>({order:kst(D,22,20),exit:et(D,16,40)})},
  {id:'MES_V',i:'MES',g:'Prop',acc:'6576',plan:D=>({order:et(D,9,30),exit:et(D,16,40)})},
  {id:'MGC_R',i:'MGC',g:'Prop',acc:'6576',plan:D=>({order:kst(D,14),exit:et(D,16,40)})},
- {id:'BTC_B',g:'FX',acc:'9236',hold:1,all:1,plan:D=>({checks:[0,1,2,3,4,5,6].map(i=>et(D,-7+4*i)).filter(t=>t>=kst(D,7)&&t<kst(D,31))})},
- {id:'BTC_V',g:'FX',acc:'9236',plan:D=>({order:kst(D,9),exit:kst(D,29)})},
- {id:'JP225_I',g:'FX',acc:'9236',hold:1,plan:D=>({checks:[kst(D,14,55)]})},
- {id:'US500_P',g:'FX',acc:'9236',hold:1,plan:D=>({checks:[et(D,-6),et(D,15,55)]})},
- {id:'USDJPY_V',g:'FX',acc:'9236',plan:D=>({order:kst(D,9),exit:kst(D,29)})},
- {id:'USTEC_I',g:'FX',acc:'9236',hold:1,plan:D=>({checks:[et(D,15,55)]})},
- {id:'USTEC_M',g:'FX',acc:'9236',hold:1,plan:D=>({checks:new Date(D).getUTCDay()==1?[et(D,15,55)]:[]})},
- {id:'USTEC_N',g:'FX',acc:'9236',watch:1,plan:D=>({order:et(D,10),exit:et(D,15,59),checks:[10,11,12,13,14,15].map(h=>et(D,h))})},
- {id:'XAU_R',g:'FX',acc:'9236',plan:D=>({order:kst(D,14),exit:kst(D,29)})},
- {id:'XAU_V',g:'FX',acc:'9236',plan:D=>({order:kst(D,9),exit:kst(D,29)})}];
+ FX('BTC_B',D=>({checks:[0,1,2,3,4,5,6].map(i=>et(D,-7+4*i)).filter(t=>t>=kst(D,7)&&t<kst(D,31))}),{hold:1,all:1}),
+ FX('ASIA_R',one(D=>srv(D,2),D=>srv(D,9))),
+ FX('BTC_16',one(D=>srv(D,23),D=>srv(D,23,30))),
+ FX('BTC_V',one(D=>kst(D,9),D=>kst(D,29))),
+ FX('FIX_V',one(D=>lon(D,15),D=>lon(D,16))),
+ FX('JP225_A',one(D=>kst(D,15,45),D=>kst(D,16,45))),
+ FX('JP225_C',one(D=>srv(D,3),D=>srv(D,22,55))),
+ FX('JP225_I',D=>({checks:[kst(D,14,55)]}),{hold:1}),
+ FX('MOC_50',one(D=>srv(D,22,52),D=>srv(D,22,59))),
+ FX('SHOCK_C',()=>({checks:[]}),{all:1,always:1}),
+ FX('SHOCK_N',()=>({checks:[]}),{all:1,always:1}),
+ FX('US2000_C',one(D=>srv(D,3),D=>srv(D,22,55))),
+ FX('US500_C',one(D=>srv(D,3),D=>srv(D,22,55))),
+ FX('US500_P',D=>({checks:[et(D,-6),et(D,15,55)]}),{hold:1}),
+ FX('USDJPY_G',D=>{const d=gotobi(D);return{order:kst(d,9,55),exit:kst(d,10,30)}}),
+ FX('USDJPY_R',one(D=>kst(D,11),D=>kst(D,29))),
+ FX('USDJPY_V',one(D=>kst(D,9),D=>kst(D,29))),
+ FX('USD_M',D=>{const d=monthEnd(D);return{order:lon(d,15),exit:lon(d,16)}}),
+ FX('USD_M2',D=>{const d=monthEnd(D);return{order:lon(d,16),exit:lon(d,19)}}),
+ FX('USTEC_I',D=>({checks:[et(D,15,55)]}),{hold:1}),
+ FX('USTEC_M',D=>({checks:new Date(D).getUTCDay()==1?[et(D,15,55)]:[]}),{hold:1}),
+ FX('USTEC_N',D=>({order:et(D,10),exit:et(D,15,59),checks:[10,11,12,13,14,15].map(h=>et(D,h))})),
+ FX('USTEC_T',D=>({order:et(D,9,40),exit:et(D,15,55),checks:Array.from({length:65},(_,i)=>et(D,9,40+5*i))})),
+ FX('XAU_4',one(D=>srv(D,23),D=>srv(D,23,30))),
+ FX('XAU_R',one(D=>kst(D,14),D=>kst(D,29))),
+ FX('XAU_V',one(D=>kst(D,9),D=>kst(D,29))),
+ FX('XTI_M',one(D=>srv(D,13),D=>srv(D,21))),
+ // PROP_7 (닌자 차트 하나, 안에 전략 7개) - 시각은 PropCore.cs
+ P7('ASIA_R',one(D=>et(D,-5),D=>et(D,2))),
+ P7('M2K_C',one(D=>et(D,-4),D=>et(D,15,55))),
+ P7('MNQ_T',D=>({order:et(D,9,40),exit:et(D,15,55),checks:Array.from({length:65},(_,i)=>et(D,9,40+5*i))})),
+ P7('FIX',D=>monthEnd(D)==D?{checks:[]}:{order:lon(D,15,30),exit:lon(D,16)}),
+ P7('USD_M',D=>{const d=monthEnd(D);return{order:lon(d,15),exit:lon(d,19)}}),
+ P7('MNQ_M',one(D=>et(D,15,52),D=>et(D,15,59))),
+ P7('MGC_4',one(D=>et(D,15,59),D=>et(D,16,30)))];
 const STALE=3*6e4;   // 3분 넘게 신호가 없으면 끊김
 
 /* ================= PC가 보내는 상태 (Firebase live/MT5, live/NINJA) =================
@@ -164,33 +204,43 @@ function digest(){const t=now();
   (f.lv||[]).forEach(q=>{if(x.s[q.m])x.s[q.m].lv={h:+q.h,l:+q.l,c:+q.c,p:(q.ph||[]).map(Number)}});S.FX=x}
  const n=raw.Prop;if(n){const x={at:n.at,conn:n.conn,bal:{},eq:{},peak:{},s:{}};
   for(const a in n.acc||{}){const c=n.acc[a];x.bal[a]=c.bal;x.eq[a]=c.eq;x.peak[a]=c.peak;
-   ST.filter(s=>s.g=='Prop'&&s.acc==a).forEach(s=>{const li=c.st&&c.st[s.id];x.s[s.id]=li?read(s,li,t):(n.alive||[]).includes(s.id)?{on:1}:{on:0};if((c.ord||[]).includes(s.i))x.s[s.id].wait=2});
-   (c.lv||[]).forEach(q=>ST.filter(s=>s.acc==a&&s.i==q.i).forEach(s=>{if(x.s[s.id])x.s[s.id].lv={h:+q.h,l:+q.l,c:+q.c,p:(q.ph||[]).map(Number)}}));
-   (c.pos||[]).forEach(q=>{const s=ST.find(s=>s.acc==a&&s.i==q.i),k=s?s.id:q.i,d=x.s[k]=x.s[k]||{};d.side=q.s;d.pnl=+q.p;d.acc=a;if(+q.e)d.pl={e:+q.e,sl:+q.sl,tp:+q.tp,c:+q.c,h:(q.h||[]).map(Number)}})}
+   ST.filter(s=>s.g=='Prop'&&s.acc==a&&!s.p7).forEach(s=>{const li=c.st&&c.st[s.id];x.s[s.id]=li?read(s,li,t):(n.alive||[]).includes(s.id)?{on:1}:{on:0};if((c.ord||[]).includes(s.i))x.s[s.id].wait=2});
+   (c.lv||[]).forEach(q=>ST.filter(s=>s.acc==a&&s.i&&s.i==q.i).forEach(s=>{if(x.s[s.id])x.s[s.id].lv={h:+q.h,l:+q.l,c:+q.c,p:(q.ph||[]).map(Number)}}));
+   if(a!='Sim101')(c.pos||[]).forEach(q=>{const s=ST.find(s=>s.acc==a&&s.i==q.i),k=s?s.id:q.i,d=x.s[k]=x.s[k]||{};d.side=q.s;d.pnl=+q.p;d.acc=a;if(+q.e)d.pl={e:+q.e,sl:+q.sl,tp:+q.tp,c:+q.c,h:(q.h||[]).map(Number)}})}
+  const c7=(n.acc||{}).Sim101,li=c7&&c7.st&&c7.st.PROP_7;if(li)prop7(x,li);
   S.Prop=x}}
+// PROP_7 상태 판: "ASIA_R 매수 1계약 +$12.00" 다음 줄 "오늘 02:00 청산 예정" = 진입 중
+function prop7(x,li){const ids=ST.filter(s=>s.p7).map(s=>s.id),pid=k=>k.startsWith('FIX')?'FIX':k.startsWith('USD_M')?'USD_M':k;
+ ids.forEach(id=>x.s['P7_'+id]={on:1});
+ let last=null;li.forEach(l=>{let m;
+  if(m=l.match(/^([A-Z0-9_]+) (매수|매도) \d+계약\s*([+-]\$[\d,.]+)?/)){const d=x.s['P7_'+pid(m[1])]=x.s['P7_'+pid(m[1])]||{on:1};d.side=m[2]=='매수'?1:-1;d.pnl=(d.pnl||0)+(m[3]?+m[3].replace(/[$,]/g,''):0);d.acc='Sim101';last=d}
+  else if(last&&(m=l.match(/(\d\d:\d\d) 청산 예정/))){last.exit=m[1];last=null}})}
 
 /* ================= 그리기 ================= */
-const PANEL=[['FX','9236'],['Prop','3622'],['Prop','6576']];
+const PANEL=[['FX','9236'],['Prop','3622'],['Prop','6576'],['Prop','Sim101']];
+const key=s=>s.p7?'P7_'+s.id:s.id,nm=k=>k.replace(/^P7_/,'');
 function account(g,acc,t){
  const today=Math.floor((t+3*H)/DAY)*DAY,live=tradeDay(today),run=[],wait=[],no=[],rest=[],next={};
  const end=kst(today,30);                                              // 하루 = 06:00~다음 날 06:00
  ST.filter(s=>s.g==g&&s.acc==acc).forEach(s=>{
-  const d=S[g].s[s.id];if(!d)return;                                        // 신호 없는(안 쓰는) 전략은 숨김
+  const k=key(s),d=S[g].s[k];if(!d)return;                                        // 신호 없는(안 쓰는) 전략은 숨김
   const D=live||s.all?today:nextTrade(today),p=s.plan(D);
-  if(d.side){run.push([s.id,d.pnl,d.exit||(p.exit?hm(p.exit):'')]);return}   // 진행 중
+  if(d.side){run.push([k,d.pnl,d.exit||(p.exit?hm(p.exit):'')]);return}   // 진행 중
   if(d.on===0)return;                                 // 꺼진 전략도 숨김
-  if(d.wait){wait.push(s.id);return}                                  // 주문은 걸렸고 아직 체결 전
-  if(d.skip){no.push([s.id,d.skip=='오늘 안 함'?'거래 없음':d.skip]);return}
+  if(d.wait){wait.push(k);return}                                  // 주문은 걸렸고 아직 체결 전
+  if(d.skip){no.push([k,d.skip=='오늘 안 함'?'거래 없음':d.skip]);return}
+  if(s.always){rest.push([k,'감시 중',' go']);return}
   let e=d.next;if(!e&&!d.read)e=p.checks?p.checks.find(x=>x>t):t<p.order?p.order:0;   // 상태 판을 접어 두면 정해진 시간표로
-  if(e&&(e<end||!live)){(next[e]=next[e]||[]).push(s.id);return}
+  if(e&&(e<=end||!live)){(next[e]=next[e]||[]).push(k);return}
   if(!e)e=p.checks?p.checks.find(x=>x>t):t<p.order?p.order:0;          // 남은 시간이 없어도 빠지지 않게
-  if(!e){no.push([s.id,p.checks&&!p.checks.length?'거래 없음':'오늘 끝']);return}
+  if(!e){no.push([k,p.checks&&!p.checks.length?'거래 없음':'오늘 끝']);return}
   const n=Math.floor((e+3*H)/DAY)-today/DAY;
-  rest.push([s.id,(n<1?'':n==1?'내일 ':WD[new Date(today+n*DAY).getUTCDay()]+' ')+hm(e),live&&e<end?' go':''])});
- for(const k in S[g].s){const d=S[g].s[k];if(d.side&&d.acc==acc&&!ST.some(s=>s.id==k))run.push([k,d.pnl,'수동'])}
+  const q=new Date(today+n*DAY);
+  rest.push([k,(n<1?'':n==1?'내일 ':n>6?(q.getUTCMonth()+1)+'/'+q.getUTCDate()+' ':WD[q.getUTCDay()]+' ')+hm(e),live&&e<end?' go':''])});
+ for(const k in S[g].s){const d=S[g].s[k];if(d.side&&d.acc==acc&&!ST.some(s=>s.g==g&&key(s)==k))run.push([k,d.pnl,'수동'])}
  const day=e=>cal(+e)-cal(t)>=DAY&&e-t>DAY?WD[new Date(cal(+e)).getUTCDay()]+' ':'';
  return `<section class="a">`
-  +run.sort((a,b)=>b[1]-a[1]).map(([n,v,x])=>{const p=S[g].s[n]&&S[g].s[n].pl,o=p&&lvOpen==n;return `<div${p?` data-lv="${esc(n)}" role="button" tabindex="0" aria-expanded="${!!o}"`:''} class="r ${cls(v)}${S[g].conn===0?' still':''}" style="--d:-${Date.now()%7200}ms"><b>${esc(n)}</b><span class="v ${cls(v)}" data-v="${esc(acc+n)}">${usd(v)}</span><span class="x">${x=='수동'?'':x?x+' 청산':'조건 청산'}</span></div>`+(o?pvc(p,S[g].s[n].side):'')}).join('')
+  +run.sort((a,b)=>b[1]-a[1]).map(([n,v,x])=>{const p=S[g].s[n]&&S[g].s[n].pl,o=p&&lvOpen==n;return `<div${p?` data-lv="${esc(n)}" role="button" tabindex="0" aria-expanded="${!!o}"`:''} class="r ${cls(v)}${S[g].conn===0?' still':''}" style="--d:-${Date.now()%7200}ms"><b>${esc(nm(n))}</b><span class="v ${cls(v)}" data-v="${esc(acc+n)}">${usd(v)}</span><span class="x">${x=='수동'?'':x?x+' 청산':'조건 청산'}</span></div>`+(o?pvc(p,S[g].s[n].side):'')}).join('')
   +(l=>l?`<div class="ns">${l}</div>`:'')(wait.map(n=>{const v=S[g].s[n]&&S[g].s[n].lv;if(!v)return row(n,'체결 대기중',' w');const o=lvOpen==n;return `<button class="n w" data-lv="${esc(n)}" aria-expanded="${o}">${esc(n)}<span>체결 대기중</span></button>`+(o?lvc(v):'')}).join('')
   +Object.keys(next).sort((a,b)=>a-b).map(e=>next[e].map(n=>row(n,day(e)+hm(+e),live&&e<end?' go':'')).join('')).join('')
   +rest.map(([n,w,c])=>row(n,w,c)).join('')
@@ -203,11 +253,11 @@ const money=(g,acc)=>{const b=S[g].bal[acc],e=S[g].eq&&S[g].eq[acc];if(b==null||
 const RULE={size:50000,target:3000,dd:2000,lock:100};
 const floorOf=pk=>Math.min(pk-RULE.dd,RULE.size+RULE.lock);
 function goal(acc){
- const now=S.Prop.eq&&S.Prop.eq[acc];if(now==null)return '';
+ const now=S.Prop.eq&&S.Prop.eq[acc];if(now==null||acc=='Sim101')return '';
  const pk=Math.max(RULE.size,S.Prop.peak[acc]||0);                    // 닌자가 장 마감 뒤 저장한 최고 마감 잔액
  const lo=floorOf(pk),hi=RULE.size+RULE.target,X=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100)),x0=X(RULE.size),x=X(now),up=now>=RULE.size,c=up?'var(--win)':'var(--loss)',u=v=>'$'+Math.round(v).toLocaleString('en-US');
  return `<div class="gb" role="img" aria-label="정지 ${u(lo)}, 시작 ${u(RULE.size)}, 현재 ${u(now)}, 목표 ${u(hi)}"><i class="ln"></i><i class="fl" style="left:${Math.min(x0,x)}%;width:${Math.abs(x-x0)}%;background:${c}"></i>${lo<RULE.size?`<i class="t0" style="left:${x0}%"></i>`:''}<i class="me" style="left:clamp(9px,${x}%,calc(100% - 9px));background:${c}"></i><span class="nw" style="left:clamp(26px,${x}%,calc(100% - 26px))">${u(now)}</span><span class="lb a0"><b>${u(lo)}</b></span>${x0>=26?`<span class="lb" style="left:${x0}%"><b>${u(RULE.size)}</b></span>`:''}<span class="lb a1"><b>${u(hi)}</b></span></div>`}
-const row=(n,w,c='')=>`<div class="n${c}">${n}<span>${w}</span></div>`;
+const row=(n,w,c='')=>`<div class="n${c}">${nm(n)}<span>${w}</span></div>`;
 // 진입 대기 칩을 누르면: 5분 종가 선 + 매수·매도 진입선 + 파동 치는 현재가 점. 숫자는 안 보임
 const lvc=({h,l,c,p=[]})=>{const L=[[h,'매수','var(--win)'],[l,'매도','var(--loss)']].filter(x=>x[0]>0);
  const P=p.filter(v=>v>0).concat(c>0?[c]:[]),vs=L.map(x=>x[0]).concat(P),hi=Math.max(...vs),lo=Math.min(...vs),Y=v=>hi>lo?10+(hi-v)/(hi-lo)*80:50;
@@ -316,8 +366,8 @@ function ok(){const e=$('#ok');if(!e)return;const t=now(),c=!LIVE&&navigator.onL
 setInterval(ok,1e3);
 function render(){
  const t=now(),was={};document.querySelectorAll('.p').forEach(e=>was[e.dataset.k]=e.offsetTop);
- $('#main').innerHTML='<h1 id="ok">LiveDesk</h1>'+order(t).map(([g,acc])=>{const lost=t-S[g].at>STALE,bad=trouble(g,t);
-  return `<article class="p ${g}" data-k="${acc}"><div class="hd"><h2><button data-open="${acc}" aria-expanded="${opened==acc}">${g} ${acc}${week(acc,t)}</button></h2>${bad?`<p class="lost"><b>${bad[0]}</b>${bad[1]}</p>`:''}${lost?'':(g=='Prop'?goal(acc):'')+money(g,acc)}</div>${lost?'':account(g,acc,t)}${opened==acc?detail(g,acc):''}</article>`}).join('');
+ $('#main').innerHTML='<h1 id="ok">LiveDesk</h1>'+order(t).filter(([g,a])=>a!='Sim101'||S.Prop.bal.Sim101!=null).map(([g,acc])=>{const lost=t-S[g].at>STALE,bad=trouble(g,t);
+  return `<article class="p ${g}" data-k="${acc}"><div class="hd"><h2><button data-open="${acc}" aria-expanded="${opened==acc}">${g} ${acc=='Sim101'?'PROP_7 모의':acc}${week(acc,t)}</button></h2>${bad?`<p class="lost"><b>${bad[0]}</b>${bad[1]}</p>`:''}${lost?'':(g=='Prop'?goal(acc):'')+money(g,acc)}</div>${lost?'':account(g,acc,t)}${opened==acc?detail(g,acc):''}</article>`}).join('');
  fit();slide(was);bump();ok()}
 
 /* ================= Firebase ================= */
