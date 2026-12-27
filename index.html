@@ -367,7 +367,7 @@ setInterval(ok,1e3);
 function render(){
  const t=now(),was={};document.querySelectorAll('.p').forEach(e=>was[e.dataset.k]=e.offsetTop);
  $('#main').innerHTML='<h1 id="ok">LiveDesk</h1>'+order(t).filter(([g,a])=>a!='Sim101'||S.Prop.bal.Sim101!=null).map(([g,acc])=>{const lost=t-S[g].at>STALE,bad=trouble(g,t);
-  return `<article class="p ${g}" data-k="${acc}"><div class="hd"><h2><button data-open="${acc}" aria-expanded="${opened==acc}">${g} ${acc=='Sim101'?'PROP_7 모의':acc}${week(acc,t)}</button></h2>${bad?`<p class="lost"><b>${bad[0]}</b>${bad[1]}</p>`:''}${lost?'':(g=='Prop'?goal(acc):'')+money(g,acc)}</div>${lost?'':account(g,acc,t)}${opened==acc?detail(g,acc):''}</article>`}).join('');
+  return `<article class="p ${g}" data-k="${acc}"><div class="hd"><h2><button data-open="${acc}" aria-expanded="${opened==acc}">${g} ${acc=='Sim101'?'PROP_7':acc}${week(acc,t)}</button></h2>${bad?`<p class="lost"><b>${bad[0]}</b>${bad[1]}</p>`:''}${lost?'':(g=='Prop'?goal(acc):'')+money(g,acc)}</div>${lost?'':account(g,acc,t)}${opened==acc?detail(g,acc):''}</article>`}).join('');
  fit();slide(was);bump();ok()}
 
 /* ================= Firebase ================= */
