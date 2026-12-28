@@ -200,13 +200,13 @@ function digest(){const t=now();
  const f=raw.FX;if(f){const x={at:f.at,conn:f.conn,auto:f.auto,login:f.login,bal:{9236:f.bal},eq:{9236:f.eq},s:{}};
   ST.filter(s=>s.g=='FX').forEach(s=>{if(f.st&&f.st[s.id])x.s[s.id]=read(s,f.st[s.id],t);else if((f.off||[]).includes(s.id))x.s[s.id]={on:0};if(x.s[s.id]&&(f.ord||[]).includes(s.id))x.s[s.id].wait=2});
   (f.pos||[]).forEach(q=>{const d=x.s[q.m]=x.s[q.m]||{};d.side=q.s;d.pnl=+q.p;d.acc='9236'});
-  (f.pl||[]).forEach(q=>{if(x.s[q.m])x.s[q.m].pl={e:+q.e,sl:+q.sl,tp:+q.tp,c:+q.c,h:(q.h||[]).map(Number)}});
+  (f.pl||[]).forEach(q=>{if(x.s[q.m])x.s[q.m].pl={e:+q.e,sl:+q.sl,tp:+q.tp,slm:+q.slm||0,tpm:+q.tpm||0,c:+q.c,h:(q.h||[]).map(Number)}});
   (f.lv||[]).forEach(q=>{if(x.s[q.m])x.s[q.m].lv={h:+q.h,l:+q.l,c:+q.c,p:(q.ph||[]).map(Number)}});S.FX=x}
  const n=raw.Prop;if(n){const x={at:n.at,conn:n.conn,bal:{},eq:{},peak:{},s:{}};
   for(const a in n.acc||{}){const c=n.acc[a];x.bal[a]=c.bal;x.eq[a]=c.eq;x.peak[a]=c.peak;
    ST.filter(s=>s.g=='Prop'&&s.acc==a&&!s.p7).forEach(s=>{const li=c.st&&c.st[s.id];x.s[s.id]=li?read(s,li,t):(n.alive||[]).includes(s.id)?{on:1}:{on:0};if((c.ord||[]).includes(s.i))x.s[s.id].wait=2});
    (c.lv||[]).forEach(q=>ST.filter(s=>s.acc==a&&s.i&&s.i==q.i).forEach(s=>{if(x.s[s.id])x.s[s.id].lv={h:+q.h,l:+q.l,c:+q.c,p:(q.ph||[]).map(Number)}}));
-   if(a!='Sim101')(c.pos||[]).forEach(q=>{const s=ST.find(s=>s.acc==a&&s.i==q.i),k=s?s.id:q.i,d=x.s[k]=x.s[k]||{};d.side=q.s;d.pnl=+q.p;d.acc=a;if(+q.e)d.pl={e:+q.e,sl:+q.sl,tp:+q.tp,c:+q.c,h:(q.h||[]).map(Number)}})}
+   if(a!='Sim101')(c.pos||[]).forEach(q=>{const s=ST.find(s=>s.acc==a&&s.i==q.i),k=s?s.id:q.i,d=x.s[k]=x.s[k]||{};d.side=q.s;d.pnl=+q.p;d.acc=a;if(+q.e)d.pl={e:+q.e,sl:+q.sl,tp:+q.tp,slm:+q.slm||0,tpm:+q.tpm||0,c:+q.c,h:(q.h||[]).map(Number)}})}
   const c7=(n.acc||{}).Sim101,li=c7&&c7.st&&c7.st.PROP_7;if(li)prop7(x,li);
   S.Prop=x}}
 // PROP_7 상태 판: "ASIA_R 매수 1계약 +$12.00" 다음 줄 "오늘 02:00 청산 예정" = 진입 중
@@ -265,14 +265,14 @@ const lvc=({h,l,c,p=[]})=>{const L=[[h,'매수','var(--win)'],[l,'매도','var(-
  const X=i=>P.length>1?36+i/(P.length-1)*186:222,H=Math.max(100,last+8),dot=`cx="${X(P.length-1)}" cy="${Y(c)}" r="3.5" fill="#fff"`;
  return `<div class="lvc p"><svg viewBox="0 0 300 ${H}" role="img" aria-label="진입선과 가격 선">${t.map(x=>`<line x1="34" x2="296" y1="${x.y}" y2="${x.y}" stroke="${x.col}" stroke-width="1.2" opacity=".6"/><text x="0" y="${x.ty+4}">${x.n}</text>`).join('')}${P.length>1?`<polyline points="${P.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="#aab6c4" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>`:''}${c>0?`<circle class="rp" style="animation-delay:-${Date.now()%1800}ms" ${dot}/><circle ${dot}/>`:''}</svg></div>`};
 // 진입 중 카드를 누르면 나오는 선 차트: 5분 종가 선(본전보다 이익이면 초록, 손해면 빨강) + 손절·본전·목표선 + 현재가 점. 숫자는 안 보임
-const pvc=({e,sl,tp,c,h=[]},side)=>{const L=[[sl,'손절','var(--loss)'],[e,'본전','#aab6c4'],[tp,'목표','var(--win)']].filter(l=>l[0]>0);
+const pvc=({e,sl,tp,c,h=[],slm,tpm},side)=>{const L=[[sl,'손절','var(--loss)',slm],[e,'본전','#aab6c4'],[tp,'목표','var(--win)',tpm]].filter(l=>l[0]>0);
  const P=h.filter(v=>v>0).concat(c>0?[c]:[]),vs=L.map(l=>l[0]).concat(P),hi=Math.max(...vs),lo=Math.min(...vs),Y=v=>hi>lo?10+(hi-v)/(hi-lo)*80:50,ey=Y(e);
- let last=-99;const t=L.map(([v,n,col])=>({y:Y(v),n,col})).sort((a,b)=>a.y-b.y);t.forEach(l=>{l.ty=Math.max(l.y,last+12);last=l.ty});
+ let last=-99;const t=L.map(([v,n,col,m])=>({y:Y(v),n,col,m})).sort((a,b)=>a.y-b.y);t.forEach(l=>{l.ty=Math.max(l.y,last+12);last=l.ty});
  const X=i=>P.length>1?36+i/(P.length-1)*186:222,pts=P.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ');
  const H=Math.max(100,last+8),up=side<0?'var(--loss)':'var(--win)',dn=side<0?'var(--win)':'var(--loss)';
  const part=(id,y,hh,col)=>`<clipPath id="${id}"><rect x="0" y="${y}" width="300" height="${Math.max(0,hh)}"/></clipPath><polyline clip-path="url(#${id})" points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>`;
  const dc=(c-e)*(side<0?-1:1)>=0?'var(--win)':'var(--loss)',dot=`cx="${X(P.length-1)}" cy="${Y(c)}" r="3.5" fill="${dc}"`;
- return `<div class="lvc p"><svg viewBox="0 0 300 ${H}" role="img" aria-label="가격 선과 ${t.map(l=>l.n).join(', ')} 선">${t.map(l=>`<line x1="34" x2="296" y1="${l.y}" y2="${l.y}" stroke="${l.col}" stroke-width="1.2"${l.n=='본전'?' stroke-dasharray="4 5"':' opacity=".6"'}/><text x="0" y="${l.ty+4}">${l.n}</text>`).join('')}${P.length>1?part('pvu',0,ey,up)+part('pvd',ey,H-ey,dn):''}${c>0?`<circle class="rp" style="animation-delay:-${Date.now()%1800}ms" ${dot}/><circle ${dot}/>`:''}</svg></div>`};
+ return `<div class="lvc p"><svg viewBox="0 0 300 ${H}" role="img" aria-label="가격 선과 ${t.map(l=>l.n).join(', ')} 선">${t.map(l=>`<line x1="34" x2="296" y1="${l.y}" y2="${l.y}" stroke="${l.col}" stroke-width="1.2"${l.n=='본전'?' stroke-dasharray="4 5"':' opacity=".6"'}/><text x="0" y="${l.ty+4}">${l.n}</text>${l.m?`<text x="296" y="${l.y<14?l.y+12:l.y-3}" text-anchor="end" style="fill:${l.col};font-weight:700">${usd(l.m)}</text>`:''}`).join('')}${P.length>1?part('pvu',0,ey,up)+part('pvd',ey,H-ey,dn):''}${c>0?`<circle class="rp" style="animation-delay:-${Date.now()%1800}ms" ${dot}/><circle ${dot}/>`:''}</svg></div>`};
 // 잔액 줄: 한 줄에 꽉 차는 가장 큰 글씨 (최대 22px)
 function fit(){document.querySelectorAll('.bal').forEach(e=>{e.style.fontSize='22px';const w=[...e.children].reduce((a,c)=>a+c.getBoundingClientRect().width,0)+16,W=e.clientWidth-22;if(w>W)e.style.fontSize=Math.floor(22*W/w*2)/2+'px'})}
 addEventListener('resize',fit);
