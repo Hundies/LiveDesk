@@ -93,10 +93,28 @@ button.n{font-family:inherit;background:none;text-align:left;cursor:pointer;widt
 .n.no{border-color:#7c3b44;background:#33222a;color:var(--loss);font-weight:600}.n.no:before{background:var(--loss)}.n.no span{color:inherit}
 @keyframes bk{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.n.w:before{animation:none}}
 .hi{background:var(--card);border:1px solid #2b3747;border-radius:16px;padding:20px 18px;line-height:1.6}.hi button{display:block;width:100%;margin-top:14px;padding:13px;border:0;border-radius:11px;background:#62b6ff;color:#0d1a29;font:inherit;font-weight:700;cursor:pointer}
+/* 입출금 모달 */
+.tt{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tt button{flex:none;padding:11px 15px;border:1px solid #3a4a5f;border-radius:12px;background:#1f2a39;color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap}
+#cash{width:min(492px,calc(100vw - 28px));max-height:calc(100dvh - 40px);padding:0 18px 18px;border:1px solid #34445a;border-radius:18px;background:var(--card);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+#cash::backdrop{background:rgba(5,9,15,.72)}
+.ch{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:0 -18px;padding:14px 8px 8px 18px;background:var(--card)}
+.ch h3{margin:0;font-size:21px}.ch button{width:44px;height:44px;border:0;background:none;color:var(--mute);font:inherit;font-size:26px;line-height:1;cursor:pointer}
+.cf{padding:16px;border-radius:14px;background:#123545}
+.cf p{margin:0}.cf .k{font-size:14px;color:#b5dbe6}.cf .big{font-size:46px;font-weight:800;line-height:1.1;letter-spacing:-1px;color:#3de0ff}
+.cf .bar{height:10px;margin:12px 0 9px;border-radius:5px;background:#0b222d;overflow:hidden}.cf .bar i{display:block;height:100%;border-radius:5px;background:#3de0ff}
+.cf .lft{font-size:16px;font-weight:700}
+.cg{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px;margin-top:14px}.cg span{display:block;font-size:13px;color:#b5dbe6}.cg b{font-size:min(16px,4vw);letter-spacing:-.4px;white-space:nowrap}
+.ct{width:100%;margin-top:18px;border-collapse:collapse;font-size:min(16px,3.9vw)}.ct th{font-size:13px;font-weight:400;color:var(--mute)}.ct th,.ct td{padding:9px 0 9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}.ct th:first-child,.ct td:first-child{text-align:left;padding-left:0}.ct td:first-child{font-weight:700}
+.ct tr:last-child td{border:0;font-weight:800}
+#cash h4{margin:20px 0 4px;font-size:16px}
+.cl{display:grid;grid-template-columns:50px 44px 1fr auto;gap:8px;align-items:baseline;padding:8px 0;font-size:15px}.cl span{color:var(--mute)}.cl b{text-align:right}.cl small{display:block;font-weight:400;font-size:12.5px;color:var(--mute)}
+.cn{margin:14px 0 0;font-size:12.5px;line-height:1.5;color:var(--mute)}
 </style>
 </head>
 <body>
 <main id="main"></main>
+<dialog id="cash" aria-labelledby="cashT"></dialog>
 <script>
 /* ================= 시간 =================
  D = 거래일 (한국 날짜, UTC 자정 ms). 하루는 한국 07:00 ~ 다음 날 07:00.
@@ -322,6 +340,7 @@ function detail(g,acc){
  ${jr&&D.length>more?'<button class="mb" data-more>지난 기록 더 보기</button>':''}<button class="mb" data-open="${acc}">접기</button></section>`}
 $('#main').onkeydown=e=>{if((e.key=='Enter'||e.key==' ')&&e.target.matches('.r[data-lv]')){e.preventDefault();e.target.click()}};
 $('#main').onclick=e=>{
+ if(e.target.closest('[data-cash]')){cash();$('#cash').showModal();loadFx();return}
  const lb=e.target.closest('[data-lv]');if(lb){lvOpen=lvOpen==lb.dataset.lv?'':lb.dataset.lv;render();return}
  if(e.target.closest('[data-jr]')){jr=!jr;more=8;render();document.querySelector('[data-jr]').focus({preventScroll:true});return}
  if(e.target.closest('[data-more]')){more+=20;render();return}
@@ -366,9 +385,48 @@ function ok(){const e=$('#ok');if(!e)return;const t=now(),c=!LIVE&&navigator.onL
 setInterval(ok,1e3);
 function render(){
  const t=now(),was={};document.querySelectorAll('.p').forEach(e=>was[e.dataset.k]=e.offsetTop);
- $('#main').innerHTML='<h1 id="ok">LiveDesk</h1>'+order(t).filter(([g,a])=>a!='Sim101'||S.Prop.bal.Sim101!=null).map(([g,acc])=>{const lost=t-S[g].at>STALE,bad=trouble(g,t);
+ $('#main').innerHTML='<div class="tt"><h1 id="ok">LiveDesk</h1><button data-cash>입출금</button></div>'+order(t).filter(([g,a])=>a!='Sim101'||S.Prop.bal.Sim101!=null).map(([g,acc])=>{const lost=t-S[g].at>STALE,bad=trouble(g,t);
   return `<article class="p ${g}" data-k="${acc}"><div class="hd"><h2><button data-open="${acc}" aria-expanded="${opened==acc}">${g} ${acc=='Sim101'?'PROP_7':acc}${week(acc,t)}</button></h2>${bad?`<p class="lost"><b>${bad[0]}</b>${bad[1]}</p>`:''}${lost?'':(g=='Prop'?goal(acc):'')+money(g,acc)}</div>${lost?'':account(g,acc,t)}${opened==acc?detail(g,acc):''}</article>`}).join('');
- fit();slide(was);bump();ok()}
+ fit();slide(was);bump();ok();if($('#cash').open)cash()}
+
+/* ================= 입출금 모달 =================
+ FX: MT5가 자동으로 올린 달러 입출금 → 그날 환율 + 보내는 비용(코인 웃돈 약 1% + 전송 약 6천원)으로 원화 계산
+ Prop: 닌자에 새 계좌가 보이면 평가비 1번 낸 것으로 봄. 실제 원화를 아는 것은 KNOWN 값 그대로 */
+const KNOWN=[{g:'FX',d:'2026-12-29',usd:291,won:400000}],BUY={3622:['2026-11-29',166406],6576:['2026-11-29',166406]},EVAL=121.8,RATE0=1350;
+let RATE={};try{RATE=JSON.parse(localStorage.getItem('ld_rate')||'{}')}catch(e){}
+const near=(a,b,n)=>Math.abs(Date.parse(a)-Date.parse(b))<=n*DAY,won=v=>(v<0?'-':'')+Math.round(Math.abs(v)).toLocaleString('ko-KR')+'원';
+// 그날 환율. 주말·휴일은 바로 앞 영업일
+const rate=d=>{const k=Object.keys(RATE).filter(x=>x<=d).sort().pop();return k&&near(k,d,10)?RATE[k]:RATE0};
+let fxAsk=0;
+function loadFx(){const t=now();if(t-fxAsk<6*H)return;fxAsk=t;
+ fetch('https://api.frankfurter.dev/v1/2026-10-25..?base=USD&symbols=KRW').then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{const o={};for(const d in j.rates)o[d]=j.rates[d].KRW;RATE=o;try{localStorage.setItem('ld_rate',JSON.stringify(o))}catch(e){}if($('#cash').open)cash()}).catch(e=>{fxAsk=0;console.log(e)})}
+function flows(){
+ // 출금이 반려돼 같은 금액이 돌아온 것은 둘 다 뺌 (14일 안)
+ const f=MONEY.filter(x=>x.g=='FX').map(x=>({...x})),skip=new Set();
+ f.forEach((o,i)=>{if(o.k!='out')return;const j=f.findIndex((n,j)=>j!=i&&!skip.has(j)&&n.k=='in'&&Math.abs(n.a-o.a)<.01&&n.day>=o.day&&near(n.day,o.day,14));if(j>=0){skip.add(i);skip.add(j)}});
+ const L=f.filter((x,i)=>!skip.has(i)).map(x=>{const q=KNOWN.find(k=>k.g=='FX'&&x.k=='in'&&near(k.d,x.day,2)&&Math.abs(k.usd-x.a)<2),r=x.a*rate(x.day);
+  return{g:'FX',k:x.k,day:x.day,usd:x.a,won:q?q.won:Math.max(0,x.k=='in'?r*1.01+6000:r-6000),about:!q}});
+ const P=MONEY.filter(x=>x.g=='Prop').map(x=>({g:'Prop',k:x.k,day:x.day,won:x.a,acc:x.acc})),used=new Set(),seen={};
+ BAL.forEach(b=>{if(b.day&&(!seen[b.acc]||b.day<seen[b.acc]))seen[b.acc]=b.day});
+ const accs=new Set([...Object.keys(BUY),...Object.keys(S.Prop.bal).filter(a=>/^\d{4}$/.test(a))]);
+ accs.forEach(a=>{const q=BUY[a],day=q?q[0]:seen[a]||new Date(now()+9*H).toISOString().slice(0,10);
+  let i=P.findIndex((m,i)=>!used.has(i)&&m.k=='in'&&m.acc==a);if(i<0)i=P.findIndex((m,i)=>!used.has(i)&&m.k=='in'&&!m.acc&&near(m.day,day,3)&&m.won>1e5&&m.won<3e5);
+  if(i>=0){used.add(i);return}
+  L.push({g:'Prop',k:'in',day,acc:a,won:q?q[1]:EVAL*rate(day)*1.02,about:!q})});
+ return L.concat(P).sort((a,b)=>a.day<b.day?1:a.day>b.day?-1:0)}
+function cash(){
+ const el=$('#cash'),L=flows(),T=(g,k)=>L.filter(x=>x.g==g&&x.k==k).reduce((a,x)=>a+x.won,0),fi=T('FX','in'),fo=T('FX','out'),pi=T('Prop','in'),po=T('Prop','out'),pc=fi?fo/fi*100:0,left=fi-fo,
+  today=new Date(now()+9*H).toISOString().slice(0,10),b=S.FX.bal[9236],ab=L.some(x=>x.about),top=el.scrollTop,
+  row=(n,i,o)=>`<tr><td>${n}</td>${[i,o].map(v=>`<td>${won(v).slice(0,-1)}</td>`).join('')}<td class="${cls(o-i)}">${o>i?'+':''}${won(o-i).slice(0,-1)}</td></tr>`;
+ el.innerHTML=`<div class="ch"><h3 id="cashT">입출금</h3><button data-x aria-label="닫기">×</button></div>${!DATA?'<p>기록을 불러오는 중</p>':`
+ <section class="cf"><p class="k">FX 원금 회수</p><p class="big">${pc.toFixed(pc&&pc<10?1:0)}%</p><div class="bar"><i style="width:${Math.min(100,pc)}%"></i></div>
+ <p class="lft">${!fi?'아직 입금 기록이 없어':left>0?`${won(left)} 더 출금하면 본전`:`본전 넘음, ${won(-left)} 벌었어`}</p>
+ <div class="cg"><div><span>넣은 돈</span><b>${won(fi)}</b></div><div><span>뺀 돈</span><b>${won(fo)}</b></div><div><span>지금 잔고</span><b>${b==null?'-':won(b*rate(today))}</b></div></div></section>
+ <table class="ct"><tr><th scope="col">단위: 원</th><th scope="col">입금</th><th scope="col">출금</th><th scope="col">차이</th></tr>${row('FX',fi,fo)}${row('프랍',pi,po)}${row('총합',fi+pi,fo+po)}</table>
+ <h4>내역</h4>${L.map(x=>`<div class="cl"><span>${+x.day.slice(5,7)}/${+x.day.slice(8,10)}</span><span>${x.g=='FX'?'FX':'프랍'}</span><div>${x.k=='in'?x.g=='Prop'?'평가비':'입금':'출금'}${x.acc?' '+esc(x.acc):''}</div><b class="${x.k=='out'?'pos':''}">${x.about?'약 ':''}${won(x.won)}${x.usd?`<small>$${x.usd.toLocaleString('en-US',{maximumFractionDigits:2})}</small>`:''}</b></div>`).join('')}
+ ${ab?'<p class="cn">"약"은 그날 환율에 수수료를 더해 계산한 금액이야. 지금 잔고는 회수율에 안 넣었어.</p>':''}`}`;
+ el.scrollTop=top}
+$('#cash').onclick=e=>{if(e.target==$('#cash')||e.target.closest('[data-x]'))$('#cash').close()};
 
 /* ================= Firebase ================= */
 let DATA=false,USER=null;
