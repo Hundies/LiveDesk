@@ -40,7 +40,7 @@ button:focus-visible{outline:2px solid #62b6ff;outline-offset:3px;border-radius:
 .dt h4{font-size:17px;line-height:1.3;color:var(--ac);background:var(--acb);border-left:4px solid var(--ac);padding:6px 10px;margin:26px 0 10px}.dt h4:first-child{margin-top:0}.dt h4 small{font-weight:400;font-size:13px;color:var(--mute);margin-left:6px}
 .dt svg{display:block;width:100%}
 .ss{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px}
-.ss span{display:block;font-size:13px;color:var(--mute)}.ss b{font-size:17px;letter-spacing:-.3px}
+.ss.tm{grid-template-columns:2fr 1fr}.ss span{display:block;font-size:13px;color:var(--mute)}.ss b{font-size:17px;letter-spacing:-.3px}
 .sg{display:grid;grid-template-columns:1fr auto 92px;gap:10px;align-items:baseline;padding:5px 0}.sg span{font-size:14px;color:var(--mute)}.sg b:last-child{text-align:right}
 .dy{display:flex;justify-content:space-between;font-weight:700;font-size:15px;border-top:1px solid var(--line);padding:11px 0 3px;margin-top:8px}
 .tr{display:grid;grid-template-columns:26px 1fr auto;gap:2px 10px;align-items:center;padding:6px 0}
@@ -336,6 +336,10 @@ function chart(g,l,bal,acc){
  P.forEach((x,i)=>{if(i)h+=`<line x1="${X(i-1)}" y1="${Y(P[i-1].b)}" x2="${X(i)}" y2="${Y(x.b)}" stroke="${c((x.v+P[i-1].v)/2)}" stroke-width="2.5" stroke-linecap="round"/>`});
  P.forEach((x,i)=>{const v=x.v,z=x.n=='시작';h+=`<circle cx="${X(i)}" cy="${Y(x.b)}" r="3.8" fill="${z?'#a3b0c0':c(v)}"/>`+(z?'':tx(X(i),Y(x.b)+(v>=0?-9:17),c(v),usd0(v)))+tx(X(i),T+PH+18,'#a3b0c0',x.n)});
  return `<svg viewBox="0 0 ${W} ${T+PH+24}" role="img" aria-label="날짜별 누적 손익">${h}</svg>`}
+// 프랍 운용 기간: 계좌 산 날(모르면 첫 기록 날)부터 오늘까지, 주말 포함. 하루는 06:00에 바뀜
+function term(acc,l){const iso=x=>new Date(x+3*H).toISOString().slice(0,10),d=BUY[acc]?BUY[acc][0]:[...BAL.filter(b=>b.acc==acc&&b.day).map(b=>b.day),...l.map(x=>iso(x.en))].sort()[0];
+ if(!d)return '';const D=Date.parse(d),n=Math.max(0,Math.round((Date.parse(iso(now()))-D)/DAY));
+ return `<h4>운용 기간</h4><div class="ss tm"><div><span>시작일</span><b>${dl(D)}</b></div><div><span>지난 날</span><b>${n}일</b></div></div>`}
 function detail(g,acc){
  const l=TRADES.filter(x=>x.acc==acc),ok=l.filter(x=>!isX(x)),a=stat(ok),tot=sum(l),lb=[...l].reverse().find(x=>x.bal!=null),bal=S[g].bal[acc]??(lb?lb.bal:RULE.size),days={},ids=[...new Set(ok.map(x=>x.id))];
  if(!DATA)return '<section class="dt">기록을 불러오는 중</section>';
@@ -344,7 +348,7 @@ function detail(g,acc){
  return `<section class="dt"><h4>잔액 변화<small>${usd(bal).replace('+','')}</small></h4>${chart(g,l,bal,acc)}
  <h4>요약</h4><div class="ss">${c('누적 순익',usd(tot),cls(tot))}${c('거래',a.n+'회')}${c('승률',a.wr+'%')}${c('거래당 평균',usd(a.avg),cls(a.avg))}${c('승 / 패',a.w+' / '+(a.n-a.w))}${c('30회 판정',a.n<30?(30-a.n)+'회 남음':'가능')}</div>
  ${ids.length>1?`<h4>전략별 성적</h4>${ids.map(i=>[i,stat(ok.filter(x=>x.id==i))]).sort((x,y)=>y[1].sum-x[1].sum).map(([i,q])=>`<div class="sg"><b>${esc(i)}</b><span>${q.w}승 ${q.n-q.w}패, ${q.wr}%</span><b class="${cls(q.sum)}">${usd(q.sum)}</b></div>`).join('')}`:''}
- <h4>${g=='Prop'?'입금 (계좌 비용)':'입금, 출금'}</h4><div class="ss">${c('총 입금',m$(tin))}${c('총 출금',m$(tout))}${c('원금 회수',tin?(tout/tin*100).toFixed(0)+'%':'-')}</div>${mo.map(x=>`<div class="mn"><span>${+x.day.slice(5,7)}/${+x.day.slice(8,10)}</span>${x.k=='in'?'입금':'출금'}<b>${m$(x.a)}</b></div>`).join('')}
+ <h4>${g=='Prop'?'입금 (계좌 비용)':'입금, 출금'}</h4><div class="ss">${c('총 입금',m$(tin))}${c('총 출금',m$(tout))}${c('원금 회수',tin?(tout/tin*100).toFixed(0)+'%':'-')}</div>${mo.map(x=>`<div class="mn"><span>${+x.day.slice(5,7)}/${+x.day.slice(8,10)}</span>${x.k=='in'?'입금':'출금'}<b>${m$(x.a)}</b></div>`).join('')}${g=='Prop'?term(acc,l):''}
  <button class="jt" data-jr aria-expanded="${jr}"><span>매매일지<small>${l.length}건</small></span></button>${!jr?'':D.slice(0,more).map(d=>{const t=stat(days[d]).sum;return `<div class="dy"><span>${dl(+d)}</span><span class="${cls(t)}">${usd(t)}</span></div>`+days[d].map(x=>`<div class="tr"><span class="wl${isX(x)?' x':x.pnl>0?'':' l'}">${isX(x)?'외':x.pnl>0?'승':'패'}</span><div>${esc(x.id)} ${esc(x.side)}<small>${esc(x.q)}, ${hm(x.en)}~${hm(x.ex)} ${esc(x.why)}</small></div><span class="amt ${cls(x.pnl)}">${usd(x.pnl)}</span></div>`).join('')}).join('')}
  ${jr&&D.length>more?'<button class="mb" data-more>지난 기록 더 보기</button>':''}<button class="mb" data-open="${acc}">접기</button></section>`}
 $('#main').onkeydown=e=>{if((e.key=='Enter'||e.key==' ')&&e.target.matches('.r[data-lv]')){e.preventDefault();e.target.click()}};
