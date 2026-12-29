@@ -95,18 +95,20 @@ button.n{font-family:inherit;background:none;text-align:left;cursor:pointer;widt
 .hi{background:var(--card);border:1px solid #2b3747;border-radius:16px;padding:20px 18px;line-height:1.6}.hi button{display:block;width:100%;margin-top:14px;padding:13px;border:0;border-radius:11px;background:#62b6ff;color:#0d1a29;font:inherit;font-weight:700;cursor:pointer}
 /* 입출금 모달 */
 .tt{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.tt button{flex:none;display:grid;place-items:center;width:48px;height:48px;padding:0;border:1px solid #3a4a5f;border-radius:12px;background:#1f2a39;color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap}
+.tt button{flex:none;display:grid;place-items:center;width:48px;height:48px;margin-right:-6px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer}.tt svg{width:28px;height:28px}
 #cash{width:min(492px,calc(100vw - 28px));max-height:calc(100dvh - 40px);padding:0 18px 18px;border:1px solid #34445a;border-radius:18px;background:var(--card);color:var(--ink);overflow:auto;overscroll-behavior:contain}
 #cash::backdrop{background:rgba(5,9,15,.72)}
 .ch{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:0 -18px;padding:14px 8px 8px 18px;background:var(--card)}
 .ch h3{margin:0;font-size:21px}.ch button{width:44px;height:44px;border:0;background:none;color:var(--mute);font:inherit;font-size:26px;line-height:1;cursor:pointer}
-.cb{margin-top:12px;border:1px solid #2f3f53;border-radius:14px;background:#141c27;overflow:hidden}.cb:first-of-type{margin-top:4px}
-.cb>button{display:block;width:100%;padding:14px 15px 15px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.cb>button:focus-visible{outline-offset:-3px;border-radius:14px}
-.cb .nm{display:flex;align-items:baseline;justify-content:space-between;font-size:18px;font-weight:700}.cb.FX .nm{color:#3de0ff}.cb.Prop .nm{color:#ffc04d}
-.cb .roi{display:flex;align-items:baseline;gap:7px;font-size:24px;font-weight:800;letter-spacing:-.5px}.cb .roi small{font-size:13px;font-weight:600;letter-spacing:.03em;color:var(--mute)}
-.cg{display:block;margin-top:10px;border-top:1px solid var(--line);padding-top:7px}.cg span{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0;font-size:15px;color:var(--mute)}.cg b{font-size:18px;letter-spacing:-.2px;color:var(--ink)}.cg .out b{color:var(--win)}
-.ls{padding:4px 15px 10px;border-top:1px solid var(--line)}
+.cb{--k:#eef2f7;--t:#a3b0c0;--w:var(--win);--ln:#2a3646;margin-top:10px;border-radius:14px;background:#141c27;overflow:hidden}
+.cb.all{--k:#04303b;--t:#0b4654;--w:#04303b;--ln:#25b9d6;margin-top:4px;border-radius:16px;background:#3de0ff;color:#04303b}
+.cb>button{display:block;width:100%;padding:14px 16px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.cb.all>button{padding:17px 18px}
+.cb>button:focus-visible{outline-offset:-4px;border-radius:14px}.cb.all>button:focus-visible{outline-color:#04303b}
+.cb .nm{display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:700}.cb.FX .nm{color:#3de0ff}.cb.Prop .nm{color:#ffc04d}.cb.all .nm{font-size:15px}
+.cb .roi{padding:3px 11px;border-radius:20px;font-size:14px}.cb.all .roi{background:#04303b;color:#3de0ff}.cb.FX .roi{background:#124258}.cb.Prop .roi{background:#3a3220}
+.cb .bl{display:block;margin:3px 0 5px;font-size:23px;font-weight:700;line-height:1.3;letter-spacing:-.4px}.cb.all .bl{margin:4px 0 8px;font-size:min(37px,9.4vw);font-weight:800;letter-spacing:-1px}
+.cg{display:block}.cb.Prop .cg{margin-top:7px}.cg span{display:flex;justify-content:space-between;align-items:baseline;padding:3px 0;font-size:15px;color:var(--t)}.cg b{font-size:17px;letter-spacing:-.2px;color:var(--k)}.cg .out b{color:var(--w)}
+.ls{margin:0 16px;padding:5px 0 9px;border-top:1px solid var(--ln)}.cb.all .ls{margin:0 18px}.cb.all .cl span,.cb.all .cl small{color:var(--t)}.cb.all .cl .pos{color:var(--k)}
 .cl{display:grid;grid-template-columns:50px 1fr auto;gap:8px;align-items:baseline;padding:8px 0;font-size:15px}.cl span{color:var(--mute)}.cl b{text-align:right}.cl small{display:block;font-weight:400;font-size:12.5px;color:var(--mute)}
 </style>
 </head>
@@ -416,11 +418,11 @@ let cOpen='';
 function cash(){
  const el=$('#cash'),L=flows(),sm=(l,k)=>l.filter(x=>x.k==k).reduce((a,x)=>a+x.won,0),b=S.FX.bal[9236],bal=b==null?null:b*rate(new Date(now()+9*H).toISOString().slice(0,10)),top=el.scrollTop,
   box=(k,n,l,v)=>{const i=sm(l,'in'),o=sm(l,'out'),p=i?o/i*100:0,op=cOpen==k;   // ROI = 출금 ÷ 입금 (100%면 본전)
-     // Prop 잔고는 회사 돈이라 비움
-   return `<section class="cb ${k}"><button data-c="${k}" aria-expanded="${op}"><span class="nm">${n}<span class="roi"><small>ROI</small>${p.toFixed(p&&p<10?1:0)}%</span></span>
-   <span class="cg">${[['입금',won(i)],['출금',won(o)],['잔고',v==null?'-':won(v)]].map(([a,c])=>`<span${a=='출금'&&o?' class="out"':''}>${a}<b>${c}</b></span>`).join('')}</span></button>
+     
+   return `<section class="cb ${k}"><button data-c="${k}" aria-expanded="${op}"><span class="nm">${n}<span class="roi">ROI ${p.toFixed(p&&p<10?1:0)}%</span></span>
+   ${k=='Prop'?'':`<span class="bl">${v==null?'-':won(v)}</span>`}<span class="cg">${[['입금',won(i)],['출금',won(o)]].map(([a,c])=>`<span${a=='출금'&&o?' class="out"':''}>${a}<b>${c}</b></span>`).join('')}</span></button>
    ${op?`<div class="ls">${l.map(x=>`<div class="cl"><span>${+x.day.slice(5,7)}/${+x.day.slice(8,10)}</span><div>${k=='all'?(x.g=='FX'?'FX ':'프랍 '):''}${x.k=='in'?x.g=='Prop'?'평가비':'입금':'출금'}${x.acc?' '+esc(x.acc):''}</div><b class="${x.k=='out'?'pos':''}">${x.about?'약 ':''}${won(x.won)}${x.usd?`<small>$${x.usd.toLocaleString('en-US',{maximumFractionDigits:2})}</small>`:''}</b></div>`).join('')||'<div class="cl"><span></span><div>내역 없음</div></div>'}</div>`:''}</section>`};
- el.innerHTML=`<div class="ch"><h3 id="cashT">입출금</h3><button data-x aria-label="닫기">×</button></div>${!DATA?'<p>기록을 불러오는 중</p>':box('all','전체',L,bal)+box('FX','FX',L.filter(x=>x.g=='FX'),bal)+box('Prop','프랍',L.filter(x=>x.g=='Prop'),null)}`;
+ el.innerHTML=`<div class="ch"><h3 id="cashT">입출금</h3><button data-x aria-label="닫기">×</button></div>${!DATA?'<p>기록을 불러오는 중</p>':box('all','전체 잔고',L,bal)+box('FX','FX',L.filter(x=>x.g=='FX'),bal)+box('Prop','프랍',L.filter(x=>x.g=='Prop'),null)}`;
  el.scrollTop=top}
 $('#cash').onclick=e=>{if(e.target==$('#cash')||e.target.closest('[data-x]')){$('#cash').close();return}
  const c=e.target.closest('[data-c]');if(c){const k=c.dataset.c;cOpen=cOpen==k?'':k;cash();$(`[data-c="${k}"]`).focus({preventScroll:true})}};
