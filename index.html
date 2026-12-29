@@ -97,6 +97,7 @@ button.n{font-family:inherit;background:none;text-align:left;cursor:pointer;widt
 .tt{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .tt button{flex:none;display:grid;place-items:center;width:48px;height:48px;margin-right:-6px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer}.tt svg{width:28px;height:28px}
 #cash{width:min(492px,calc(100vw - 12px));max-width:none;max-height:calc(100dvh - 40px);padding:0 8px 8px;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;border:1px solid #34445a;border-radius:18px;background:var(--card);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+html:has(#cash[open]){overflow:hidden}
 #cash::backdrop{background:rgba(5,9,15,.72)}
 .ch{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:0 -8px;padding:12px 6px 6px 18px;background:var(--card)}
 .ch h3{margin:0;font-size:20px;font-weight:600}.ch button{width:44px;height:44px;border:0;background:none;color:var(--mute);font:inherit;font-size:26px;line-height:1;cursor:pointer}
@@ -106,7 +107,7 @@ button.n{font-family:inherit;background:none;text-align:left;cursor:pointer;widt
 .cb>button:focus-visible{outline-offset:-4px;border-radius:14px}.cb.all>button:focus-visible{outline-color:#04303b}
 .cb .nm{display:flex;align-items:center;justify-content:space-between;font-size:16px;font-weight:600}.cb.FX .nm{color:#3de0ff}.cb.Prop .nm{color:#ffc04d}.cb.all .nm{font-size:15px}
 .cb .roi{padding:3px 11px;border-radius:20px;font-size:13.5px;font-weight:500}.cb.all .roi{background:#04303b;color:#3de0ff}.cb.FX .roi{background:#124258}.cb.Prop .roi{background:#3a3220}
-.cb .bl{display:block;margin:3px 0 5px;font-size:23px;font-weight:600;line-height:1.3;letter-spacing:-.2px}.cb.all .bl{margin:4px 0 8px;font-size:min(37px,9.4vw);font-weight:600;letter-spacing:-.5px}
+.cb .bl{display:block;margin:3px 0 5px;font-size:23px;font-weight:600;line-height:1.3;letter-spacing:-.2px}.cb.all .bl{margin:4px 0 8px;font-size:min(32px,8.2vw);font-weight:700;letter-spacing:-.5px}
 .cg{display:block}.cb.Prop .cg{margin-top:7px}.cg span{display:flex;justify-content:space-between;align-items:baseline;padding:3px 0;font-size:15px;color:var(--t)}.cg b{font-size:17px;font-weight:500;color:var(--k)}.cg .out b{color:var(--w)}
 .ls{margin:0 16px;padding:5px 0 9px;border-top:1px solid var(--ln)}.cb.all .ls{margin:0 18px}.cb.all .cl span,.cb.all .cl small{color:var(--t)}.cb.all .cl .pos{color:var(--k)}
 .cl{display:grid;grid-template-columns:50px 1fr auto;gap:8px;align-items:baseline;padding:8px 0;font-size:15px}.cl span{color:var(--mute)}.cl b{text-align:right;font-weight:500}.cl small{display:block;font-weight:400;font-size:12.5px;color:var(--mute)}
@@ -427,6 +428,11 @@ function cash(){
    ${op?`<div class="ls">${l.map(x=>`<div class="cl"><span>${+x.day.slice(5,7)}/${+x.day.slice(8,10)}</span><div>${k=='all'?(x.g=='FX'?'FX ':'프랍 '):''}${x.k=='in'?x.g=='Prop'?'평가비':'입금':'출금'}${x.acc?' '+esc(x.acc):''}</div><b class="${x.k=='out'?'pos':''}">${x.about?'약 ':''}${won(x.won)}${x.usd?`<small>$${x.usd.toLocaleString('en-US',{maximumFractionDigits:2})}</small>`:''}</b></div>`).join('')||'<div class="cl"><span></span><div>내역 없음</div></div>'}</div>`:''}</section>`};
  el.innerHTML=`<div class="ch"><h3 id="cashT">입출금</h3><button data-x aria-label="닫기">×</button></div>${!DATA?'<p>기록을 불러오는 중</p>':box('all','전체 잔고',L,bal)+box('FX','FX',L.filter(x=>x.g=='FX'),bal)+box('Prop','프랍',L.filter(x=>x.g=='Prop'),null)}`;
  el.scrollTop=top}
+/* 모달이 열려 있을 때 뒤 화면이 따라 움직이지 않게 (아이폰) */
+{let y0=0;const c=$('#cash');
+c.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});
+c.addEventListener('touchmove',e=>{if(e.touches.length>1)return;const d=e.touches[0].clientY-y0,max=c.scrollHeight-c.clientHeight;
+ if(e.target==c||max<=1||(d>0&&c.scrollTop<=0)||(d<0&&c.scrollTop>=max-1)){if(e.cancelable)e.preventDefault()}},{passive:false})}
 $('#cash').onclick=e=>{if(e.target==$('#cash')||e.target.closest('[data-x]')){$('#cash').close();return}
  const c=e.target.closest('[data-c]');if(c){const k=c.dataset.c;cOpen=cOpen==k?'':k;cash();$(`[data-c="${k}"]`).focus({preventScroll:true})}};
 
