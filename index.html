@@ -392,7 +392,9 @@ function render(){
 /* ================= 입출금 모달 =================
  FX: MT5가 자동으로 올린 달러 입출금 → 그날 환율 + 보내는 비용(코인 웃돈 약 1% + 전송 약 6천원)으로 원화 계산
  Prop: 닌자에 새 계좌가 보이면 평가비 1번 낸 것으로 봄. 실제 원화를 아는 것은 KNOWN 값 그대로 */
-const KNOWN=[{g:'FX',d:'2026-12-29',usd:291,won:400000}],BUY={3622:['2026-11-29',166406],6576:['2026-11-29',166406]},EVAL=121.8,RATE0=1350;
+const KNOWN=[{g:'FX',d:'2026-11-02',usd:200,won:300000},{g:'FX',d:'2026-12-29',usd:291,won:400000}],
+ MISS=[{g:'FX',acc:'',k:'in',a:200,day:'2026-11-02'}],   // 자동 기록(12월 6일) 전 입금. MT5 히스토리로 확인함
+ BUY={3622:['2026-11-29',166406],6576:['2026-11-29',166406]},EVAL=121.8,RATE0=1350;
 let RATE={};try{RATE=JSON.parse(localStorage.getItem('ld_rate')||'{}')}catch(e){}
 const near=(a,b,n)=>Math.abs(Date.parse(a)-Date.parse(b))<=n*DAY,won=v=>(v<0?'-':'')+Math.round(Math.abs(v)).toLocaleString('ko-KR')+'원';
 // 그날 환율. 주말·휴일은 바로 앞 영업일
@@ -403,6 +405,7 @@ function loadFx(){const t=now();if(t-fxAsk<6*H)return;fxAsk=t;
 function flows(){
  // 출금이 반려돼 같은 금액이 돌아온 것은 둘 다 뺌 (14일 안)
  const f=MONEY.filter(x=>x.g=='FX').map(x=>({...x})),skip=new Set();
+ MISS.forEach(m=>{if(!f.some(x=>x.k==m.k&&near(x.day,m.day,2)&&Math.abs(x.a-m.a)<2))f.push({...m})});
  f.forEach((o,i)=>{if(o.k!='out')return;const j=f.findIndex((n,j)=>j!=i&&!skip.has(j)&&n.k=='in'&&Math.abs(n.a-o.a)<.01&&n.day>=o.day&&near(n.day,o.day,14));if(j>=0){skip.add(i);skip.add(j)}});
  const L=f.filter((x,i)=>!skip.has(i)).map(x=>{const q=KNOWN.find(k=>k.g=='FX'&&x.k=='in'&&near(k.d,x.day,2)&&Math.abs(k.usd-x.a)<2),r=x.a*rate(x.day);
   return{g:'FX',k:x.k,day:x.day,usd:x.a,won:q?q.won:Math.max(0,x.k=='in'?r*1.01+6000:r-6000),about:!q}});
