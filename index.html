@@ -13,6 +13,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="bt.js"></script>
 <style>
 :root{--bg:#10161f;--card:#1b2431;--ink:#eef2f7;--mute:#a3b0c0;--line:#303c4c;--win:#3ccf86;--loss:#ff7378;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -40,7 +41,7 @@ button:focus-visible{outline:2px solid #62b6ff;outline-offset:3px;border-radius:
 .dt h4{font-size:17px;line-height:1.3;color:var(--ac);background:var(--acb);border-left:4px solid var(--ac);padding:6px 10px;margin:26px 0 10px}.dt h4:first-child{margin-top:0}.dt h4 small{font-weight:400;font-size:13px;color:var(--mute);margin-left:6px}
 .dt svg{display:block;width:100%}
 .ss{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px}
-.ss.tm{grid-template-columns:2fr 1fr}.ss span{display:block;font-size:13px;color:var(--mute)}.ss b{font-size:17px;letter-spacing:-.3px}
+.ss.tm{grid-template-columns:1fr 1fr}.tm h5{grid-column:1/-1;margin:4px 0 -4px;padding-top:12px;border-top:1px solid var(--line);font-size:15px;font-weight:600;color:var(--ac)}.ss.tm small{display:block;font-size:13px;color:var(--mute)}.ss span{display:block;font-size:13px;color:var(--mute)}.ss b{font-size:17px;letter-spacing:-.3px}
 .sg{display:grid;grid-template-columns:1fr auto 92px;gap:10px;align-items:baseline;padding:5px 0}.sg span{font-size:14px;color:var(--mute)}.sg b:last-child{text-align:right}
 .dy{display:flex;justify-content:space-between;font-weight:700;font-size:15px;border-top:1px solid var(--line);padding:11px 0 3px;margin-top:8px}
 .tr{display:grid;grid-template-columns:26px 1fr auto;gap:2px 10px;align-items:center;padding:6px 0}
@@ -337,9 +338,26 @@ function chart(g,l,bal,acc){
  P.forEach((x,i)=>{const v=x.v,z=x.n=='시작';h+=`<circle cx="${X(i)}" cy="${Y(x.b)}" r="3.8" fill="${z?'#a3b0c0':c(v)}"/>`+(z?'':tx(X(i),Y(x.b)+(v>=0?-9:17),c(v),usd0(v)))+tx(X(i),T+PH+18,'#a3b0c0',x.n)});
  return `<svg viewBox="0 0 ${W} ${T+PH+24}" role="img" aria-label="날짜별 누적 손익">${h}</svg>`}
 // 프랍 운용 기간: 계좌 산 날(모르면 첫 기록 날)부터 오늘까지, 주말 포함. 하루는 06:00에 바뀜
-function term(acc,l){const iso=x=>new Date(x+3*H).toISOString().slice(0,10),d=BUY[acc]?BUY[acc][0]:[...BAL.filter(b=>b.acc==acc&&b.day).map(b=>b.day),...l.map(x=>iso(x.en))].sort()[0];
+// 하루 평균 = 순익 ÷ 끝난 거래일 수(주말·휴장일 뺌). 그 속도로 평가 목표 $3,000, 이어서 새 계좌 버퍼 $2,100까지 걸리는 날을 추정
+const BUFFER=2100;
+function term(acc,l,net){const iso=x=>new Date(x+3*H).toISOString().slice(0,10),d=BUY[acc]?BUY[acc][0]:[...BAL.filter(b=>b.acc==acc&&b.day).map(b=>b.day),...l.map(x=>iso(x.en))].sort()[0];
  if(!d)return '';const D=Date.parse(d),n=Math.max(0,Math.round((Date.parse(iso(now()))-D)/DAY));
- return `<h4>운용 기간</h4><div class="ss tm"><div><span>시작일</span><b>${dl(D)}</b></div><div><span>지난 날</span><b>${n}일</b></div></div>`}
+ return `<h4>운용 기간</h4><div class="ss tm"><div><span>시작일</span><b>${dl(D)}</b></div><div><span>지난 날</span><b>${n}일</b></div>${pace(D,Date.parse(iso(now())),net,acc)}</div>`}
+/* 백테스트 기준: 지금 잔고에서 과거 7년의 모든 날에 시작했다고 치고 2년씩 돌려 본 결과.
+   평가: 목표 $3,000, 최소 3일, 하루 수익이 총수익의 40% 이하. 통과하면 새 계좌 $0부터 버퍼 $2,100까지. 정지선 = 마감 최고 - $2,000 (+$100에서 멈춤) */
+const btC={};
+function btRun(acc,b0,p0){const key=acc+Math.round(b0)+'/'+Math.round(p0);if(btC[key])return btC[key];const q=window.BT&&BT[acc];if(!q)return null;
+ const P=q[0].split(',').map(Number),L=q[1].split(',').map((x,i)=>x===''?Math.min(0,P[i]):+x),H=504,N=P.length-H,A=[],B=[];
+ for(let s=0;s<N;s++){let b=b0,pk=Math.max(0,p0,b0),st=0,c=b0?3:0,mx=0,ps=0;if(b0>=RULE.target){st=1;b=pk=0;A.push(0)}
+  for(let j=s;j<s+H;j++){let p=P[j],l=L[j];if(st){p=Math.max(p,-1000);l=Math.max(l,-1000)}
+   if(b+l<=Math.min(pk,2100)-2000)break;b+=p;if(b>pk)pk=b;
+   if(!st){if(p)c++;if(p>mx)mx=p;if(b>=3000&&c>=3&&mx<=.4*b){st=1;b=pk=0;A.push(j-s+1)}}else if(b>=BUFFER){B.push(j-s+1);break}}}
+ const o=a=>{a.sort((x,y)=>x-y);return{p:a.length/N,d:a.length>=20?a[a.length>>1]:null}};return btC[key]={a:o(A),b:o(B)}}
+function pace(D,T,net,acc){let k=0;for(let d=D;d<T;d+=DAY)if(tradeDay(d))k++;if(!k)return '';
+ const a=net/k,step=c=>{let d=T-DAY;while(c-->0)d=nextTrade(d);return d},go=m=>{const c=Math.ceil(m/a);return !(a>0)||c>2600?null:step(c)},
+  dt=(d,done,p)=>{const pr=p==null?'':`확률 ${Math.round(p*100)}%`;if(done)return '<b class="pos">달성</b>';if(d==null)return `<b>-</b>${pr?`<small>${pr}</small>`:''}`;const x=new Date(d);return `<b>${x.getUTCFullYear()}년 ${x.getUTCMonth()+1}월 ${x.getUTCDate()}일</b><small>${d>T?Math.round((d-T)/DAY).toLocaleString('en-US')+'일 뒤':'오늘'}${pr?', '+pr:''}</small>`},left=Math.max(0,RULE.target-net),
+  row2=(n,x,y)=>`<h5>${n}</h5><div><span>평가 통과</span>${x}</div><div><span>버퍼 도착</span>${y}</div>`,t=btRun(acc,net,Math.max(0,(S.Prop.peak[acc]||0)-RULE.size)*(acc!='Sim101')),z=(o,q)=>dt(o.d==null?null:step(o.d),q,o.p);
+ return `<div><span>거래일</span><b>${k}일</b></div><div><span>거래일 평균</span><b class="${cls(a)}">${usd(a)}</b></div>${row2('현재 속도로 가면',dt(go(left),!left),dt(go(left+BUFFER)))}${t?row2('백테스트 기준',z(t.a,!left),z(t.b)):''}`}
 function detail(g,acc){
  const l=TRADES.filter(x=>x.acc==acc),ok=l.filter(x=>!isX(x)),a=stat(ok),tot=sum(l),lb=[...l].reverse().find(x=>x.bal!=null),bal=S[g].bal[acc]??(lb?lb.bal:RULE.size),days={},ids=[...new Set(ok.map(x=>x.id))];
  if(!DATA)return '<section class="dt">기록을 불러오는 중</section>';
@@ -348,7 +366,7 @@ function detail(g,acc){
  return `<section class="dt"><h4>잔액 변화<small>${usd(bal).replace('+','')}</small></h4>${chart(g,l,bal,acc)}
  <h4>요약</h4><div class="ss">${c('누적 순익',usd(tot),cls(tot))}${c('거래',a.n+'회')}${c('승률',a.wr+'%')}${c('거래당 평균',usd(a.avg),cls(a.avg))}${c('승 / 패',a.w+' / '+(a.n-a.w))}${c('30회 판정',a.n<30?(30-a.n)+'회 남음':'가능')}</div>
  ${ids.length>1?`<h4>전략별 성적</h4>${ids.map(i=>[i,stat(ok.filter(x=>x.id==i))]).sort((x,y)=>y[1].sum-x[1].sum).map(([i,q])=>`<div class="sg"><b>${esc(i)}</b><span>${q.w}승 ${q.n-q.w}패, ${q.wr}%</span><b class="${cls(q.sum)}">${usd(q.sum)}</b></div>`).join('')}`:''}
- <h4>${g=='Prop'?'입금 (계좌 비용)':'입금, 출금'}</h4><div class="ss">${c('총 입금',m$(tin))}${c('총 출금',m$(tout))}${c('원금 회수',tin?(tout/tin*100).toFixed(0)+'%':'-')}</div>${mo.map(x=>`<div class="mn"><span>${+x.day.slice(5,7)}/${+x.day.slice(8,10)}</span>${x.k=='in'?'입금':'출금'}<b>${m$(x.a)}</b></div>`).join('')}${g=='Prop'?term(acc,l):''}
+ <h4>${g=='Prop'?'입금 (계좌 비용)':'입금, 출금'}</h4><div class="ss">${c('총 입금',m$(tin))}${c('총 출금',m$(tout))}${c('원금 회수',tin?(tout/tin*100).toFixed(0)+'%':'-')}</div>${mo.map(x=>`<div class="mn"><span>${+x.day.slice(5,7)}/${+x.day.slice(8,10)}</span>${x.k=='in'?'입금':'출금'}<b>${m$(x.a)}</b></div>`).join('')}${g=='Prop'?term(acc,l,acc=='Sim101'?tot:bal-RULE.size):''}
  <button class="jt" data-jr aria-expanded="${jr}"><span>매매일지<small>${l.length}건</small></span></button>${!jr?'':D.slice(0,more).map(d=>{const t=stat(days[d]).sum;return `<div class="dy"><span>${dl(+d)}</span><span class="${cls(t)}">${usd(t)}</span></div>`+days[d].map(x=>`<div class="tr"><span class="wl${isX(x)?' x':x.pnl>0?'':' l'}">${isX(x)?'외':x.pnl>0?'승':'패'}</span><div>${esc(x.id)} ${esc(x.side)}<small>${esc(x.q)}, ${hm(x.en)}~${hm(x.ex)} ${esc(x.why)}</small></div><span class="amt ${cls(x.pnl)}">${usd(x.pnl)}</span></div>`).join('')}).join('')}
  ${jr&&D.length>more?'<button class="mb" data-more>지난 기록 더 보기</button>':''}<button class="mb" data-open="${acc}">접기</button></section>`}
 $('#main').onkeydown=e=>{if((e.key=='Enter'||e.key==' ')&&e.target.matches('.r[data-lv]')){e.preventDefault();e.target.click()}};
