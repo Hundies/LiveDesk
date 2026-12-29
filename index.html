@@ -54,7 +54,7 @@ button:focus-visible{outline:2px solid #62b6ff;outline-offset:3px;border-radius:
 .mb{display:block;width:100%;margin-top:14px;padding:12px;border:0;border-radius:10px;background:#283445;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
 .wk{text-shadow:none;margin-left:12px;margin-right:auto;font-size:14px;font-weight:400;letter-spacing:0;color:var(--mute);white-space:nowrap}.wk b{margin-left:5px;font-size:15px}
 .hd{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:0 8px}.hd h2{white-space:nowrap}
-.bal{flex:0 0 100%;min-width:0;max-width:100%;display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px;padding:7px 11px 8px;border-radius:11px;background:#121a25;line-height:1.2;font-size:22px;color:#e3e9f0;white-space:nowrap;letter-spacing:-.03em}.bal i{font-style:normal;color:#56657a}.bal b{text-align:right}
+.bal{flex:0 0 100%;min-width:0;max-width:100%;display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px;padding:7px 11px 8px;border-radius:11px;background:#121a25;line-height:1.2;font-size:22px;color:#e3e9f0;white-space:nowrap;letter-spacing:-.03em}.bal b{text-align:right}
 .lost{flex:0 0 100%;margin:0 0 8px;padding:9px 12px;border-radius:11px;background:#4a1f27;border:1px solid #8a3a45;color:#ffc9cc;font-size:13.5px}.lost b{display:block;font-size:17px;color:#ff8a8e}
 .a{padding:0 0 3px}
 /* Prop 진행 막대: 왼쪽 끝 정지, 오른쪽 끝 목표 */
@@ -93,6 +93,14 @@ button.n{font-family:inherit;background:none;text-align:left;cursor:pointer;widt
 .n.no{border-color:#7c3b44;background:#33222a;color:var(--loss);font-weight:600}.n.no:before{background:var(--loss)}.n.no span{color:inherit}
 @keyframes bk{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.n.w:before{animation:none}}
 .hi{background:var(--card);border:1px solid #2b3747;border-radius:16px;padding:20px 18px;line-height:1.6}.hi button{display:block;width:100%;margin-top:14px;padding:13px;border:0;border-radius:11px;background:#62b6ff;color:#0d1a29;font:inherit;font-weight:700;cursor:pointer}
+/* 고정 부분 = 계좌 색으로 밝게, 펼친 부분 = 어둡게 */
+article.p{--hi:#3a2a04;--hs:#5c430a;--lo:#a01322;--up:#0a5230;background:var(--ac)}.FX.p{--hi:#04303b;--hs:#0b4654}
+.p .hd h2,.FX .hd h2{color:var(--hi);text-shadow:none;background:none;border-bottom-color:color-mix(in srgb,var(--hi) 22%,transparent)}
+.p .hd h2 button:after{border-color:var(--hi)}.p .wk{color:var(--hs)}.p .wk .pos{color:var(--up)}.p .wk .neg{color:var(--lo)}
+.p button:focus-visible{outline-color:var(--hi)}.p .dt button:focus-visible{outline-color:#62b6ff}
+.p .gb .nw,.p .gb .lb b{color:var(--hi)}.p .gb .a0 b{color:var(--lo)}.p .gb .a1 b{color:var(--up)}.p .gb .t0{background:var(--hi)}
+.p .n{background:#18212d;border-color:#18212d}.p .n[aria-expanded=true]{background:#22354a}.p .n.go,.p .n.w{border-color:#3f6ea0}.p .n.no{background:#33222a;border-color:#7c3b44}
+.p .dt{background:#121a25;border-top:0;margin:12px -14px -8px;padding:16px 14px}
 /* 입출금 모달 */
 .tt{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .tt button{flex:none;display:grid;place-items:center;width:48px;height:48px;margin-right:-6px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer}.tt svg{width:28px;height:28px}
@@ -264,10 +272,10 @@ function account(g,acc,t){
   +Object.keys(next).sort((a,b)=>a-b).map(e=>next[e].map(n=>row(n,day(e)+hm(+e),live&&e<end?' go':'')).join('')).join('')
   +rest.map(([n,w,c])=>row(n,w,c)).join('')
   +no.map(([n,w])=>row(n,w,' no')).join(''))+'</section>'}
-// 고정 잔액 / 실시간 잔액 / 진입 중 손익 합계
+// 고정 잔액, 진입 중 손익 합계
 const money=(g,acc)=>{const b=S[g].bal[acc],e=S[g].eq&&S[g].eq[acc];if(b==null||e==null)return '';
  const f=Math.round((e-b)*100)/100,u=v=>usd(v).replace('+','');
- return `<span class="bal"><span>${u(b)}</span><i>/</i><span>${u(e)}</span><i>/</i><b class="${cls(f)}">${usd(f)}</b></span>`};
+ return `<span class="bal"><span>${u(b)}</span><b class="${cls(f)}">${usd(f)}</b></span>`};
 // Tradeify Select 50K 평가: 시작 $50,000, 목표 +$3,000, 정지선 = 마감 최고 잔액 - $2,000 (시작 + $100에서 멈춤)
 const RULE={size:50000,target:3000,dd:2000,lock:100};
 const floorOf=pk=>Math.min(pk-RULE.dd,RULE.size+RULE.lock);
