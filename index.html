@@ -425,8 +425,8 @@ function cash(){
      
    return `<section class="cb ${k}"><button data-c="${k}" aria-expanded="${op}"><span class="nm">${n}<span class="roi">ROI<i></i>${p.toFixed(p&&p<10?1:0)}%</span></span>
    ${k=='Prop'?'':`<span class="bl">${v==null?'-':won(v)}</span>`}<span class="cg">${[['입금',won(i)],['출금',won(o)]].map(([a,c])=>`<span${a=='출금'&&o?' class="out"':''}>${a}<b>${c}</b></span>`).join('')}</span></button>
-   ${op?`<div class="ls">${l.map(x=>`<div class="cl"><span>${+x.day.slice(5,7)}/${+x.day.slice(8,10)}</span><div>${k=='all'?(x.g=='FX'?'FX ':'프랍 '):''}${x.k=='in'?x.g=='Prop'?'평가비':'입금':'출금'}${x.acc?' '+esc(x.acc):''}</div><b class="${x.k=='out'?'pos':''}">${x.about?'약 ':''}${won(x.won)}${x.usd?`<small>$${x.usd.toLocaleString('en-US',{maximumFractionDigits:2})}</small>`:''}</b></div>`).join('')||'<div class="cl"><span></span><div>내역 없음</div></div>'}</div>`:''}</section>`};
- el.innerHTML=`<div class="ch"><h3 id="cashT">입출금</h3><button data-x aria-label="닫기">×</button></div>${!DATA?'<p>기록을 불러오는 중</p>':box('all','전체 잔고',L,bal)+box('FX','FX',L.filter(x=>x.g=='FX'),bal)+box('Prop','프랍',L.filter(x=>x.g=='Prop'),null)}`;
+   ${op?`<div class="ls">${l.map(x=>`<div class="cl"><span>${+x.day.slice(5,7)}/${+x.day.slice(8,10)}</span><div>${k=='all'?(x.g=='FX'?'FX ':'Prop '):''}${x.k=='in'?x.g=='Prop'?'평가비':'입금':'출금'}${x.acc?' '+esc(x.acc):''}</div><b class="${x.k=='out'?'pos':''}">${x.about?'약 ':''}${won(x.won)}${x.usd?`<small>$${x.usd.toLocaleString('en-US',{maximumFractionDigits:2})}</small>`:''}</b></div>`).join('')||'<div class="cl"><span></span><div>내역 없음</div></div>'}</div>`:''}</section>`};
+ el.innerHTML=`<div class="ch"><h3 id="cashT">입출금</h3><button data-x aria-label="닫기">×</button></div>${!DATA?'<p>기록을 불러오는 중</p>':box('all','전체 잔고',L,bal)+box('FX','FX',L.filter(x=>x.g=='FX'),bal)+box('Prop','Prop',L.filter(x=>x.g=='Prop'),null)}`;
  el.scrollTop=top}
 /* 모달이 열려 있을 때 뒤 화면이 따라 움직이지 않게 (아이폰) */
 {let y0=0;const c=$('#cash');
