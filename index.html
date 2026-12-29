@@ -387,7 +387,7 @@ setInterval(ok,1e3);
 function render(){
  const t=now(),was={};document.querySelectorAll('.p').forEach(e=>was[e.dataset.k]=e.offsetTop);
  $('#main').innerHTML='<div class="tt"><h1 id="ok">LiveDesk</h1><button data-cash aria-label="입출금"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6"/><path d="M20 12v4h-4a2 2 0 0 1 0-4z"/></svg></button></div>'+order(t).filter(([g,a])=>a!='Sim101'||S.Prop.bal.Sim101!=null).map(([g,acc])=>{const lost=t-S[g].at>STALE,bad=trouble(g,t);
-  return `<article class="p ${g}" data-k="${acc}"><div class="hd"><h2><button data-open="${acc}" aria-expanded="${opened==acc}">${g} ${acc=='Sim101'?'PROP_7':acc}${week(acc,t)}</button></h2>${bad?`<p class="lost"><b>${bad[0]}</b>${bad[1]}</p>`:''}${lost?'':(g=='Prop'?goal(acc):'')+money(g,acc)}</div>${lost?'':account(g,acc,t)}${opened==acc?detail(g,acc):''}</article>`}).join('');
+  return `<article class="p ${g}" data-k="${acc}"><div class="hd"><h2><button data-open="${acc}" aria-expanded="${opened==acc}">${g.toUpperCase()} ${acc=='Sim101'?'PROP_7':acc}${week(acc,t)}</button></h2>${bad?`<p class="lost"><b>${bad[0]}</b>${bad[1]}</p>`:''}${lost?'':(g=='Prop'?goal(acc):'')+money(g,acc)}</div>${lost?'':account(g,acc,t)}${opened==acc?detail(g,acc):''}</article>`}).join('');
  fit();slide(was);bump();ok();if($('#cash').open)cash()}
 
 /* ================= 입출금 모달 =================
@@ -425,8 +425,8 @@ function cash(){
      
    return `<section class="cb ${k}"><button data-c="${k}" aria-expanded="${op}"><span class="nm">${n}<span class="roi">ROI<i></i>${p.toFixed(p&&p<10?1:0)}%</span></span>
    ${k=='Prop'?'':`<span class="bl">${v==null?'-':won(v)}</span>`}<span class="cg">${[['입금',won(i)],['출금',won(o)]].map(([a,c])=>`<span${a=='출금'&&o?' class="out"':''}>${a}<b>${c}</b></span>`).join('')}</span></button>
-   ${op?`<div class="ls">${l.map(x=>`<div class="cl"><span>${+x.day.slice(5,7)}/${+x.day.slice(8,10)}</span><div>${k=='all'?(x.g=='FX'?'FX ':'Prop '):''}${x.k=='in'?x.g=='Prop'?'평가비':'입금':'출금'}${x.acc?' '+esc(x.acc):''}</div><b class="${x.k=='out'?'pos':''}">${x.about?'약 ':''}${won(x.won)}${x.usd?`<small>$${x.usd.toLocaleString('en-US',{maximumFractionDigits:2})}</small>`:''}</b></div>`).join('')||'<div class="cl"><span></span><div>내역 없음</div></div>'}</div>`:''}</section>`};
- el.innerHTML=`<div class="ch"><h3 id="cashT">입출금</h3><button data-x aria-label="닫기">×</button></div>${!DATA?'<p>기록을 불러오는 중</p>':box('all','전체 잔고',L,bal)+box('FX','FX',L.filter(x=>x.g=='FX'),bal)+box('Prop','Prop',L.filter(x=>x.g=='Prop'),null)}`;
+   ${op?`<div class="ls">${l.map(x=>`<div class="cl"><span>${+x.day.slice(5,7)}/${+x.day.slice(8,10)}</span><div>${k=='all'?(x.g=='FX'?'FX ':'PROP '):''}${x.k=='in'?x.g=='Prop'?'평가비':'입금':'출금'}${x.acc?' '+esc(x.acc):''}</div><b class="${x.k=='out'?'pos':''}">${x.about?'약 ':''}${won(x.won)}${x.usd?`<small>$${x.usd.toLocaleString('en-US',{maximumFractionDigits:2})}</small>`:''}</b></div>`).join('')||'<div class="cl"><span></span><div>내역 없음</div></div>'}</div>`:''}</section>`};
+ el.innerHTML=`<div class="ch"><h3 id="cashT">입출금</h3><button data-x aria-label="닫기">×</button></div>${!DATA?'<p>기록을 불러오는 중</p>':box('all','전체 잔고',L,bal)+box('FX','FX',L.filter(x=>x.g=='FX'),bal)+box('Prop','PROP',L.filter(x=>x.g=='Prop'),null)}`;
  el.scrollTop=top}
 /* 모달이 열려 있을 때 뒤 화면이 따라 움직이지 않게 (아이폰) */
 {let y0=0;const c=$('#cash');
