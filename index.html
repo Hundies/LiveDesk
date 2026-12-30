@@ -65,6 +65,8 @@ button:focus-visible{outline:2px solid #62b6ff;outline-offset:3px;border-radius:
 .gb .fl{top:24px;height:10px}
 .gb .t0{top:20px;width:2px;height:18px;margin-left:-1px;background:#c3cedb}
 .gb .me{top:20px;width:18px;height:18px;margin-left:-9px;border-radius:50%;border:4px solid #fff}
+.gb .op{top:24px;height:10px;background:repeating-linear-gradient(45deg,var(--o) 0 4px,#fff 4px 7px);animation:gp 1.2s ease-in-out infinite;animation-delay:var(--d,0s)}@keyframes gp{50%{filter:brightness(.7)}}
+.gb .bk{top:18px;width:3px;height:22px;margin-left:-1.5px;background:var(--hi,#fff)}.gb .nw em{font-style:normal}
 .gb .lb{top:42px;line-height:1.25;text-align:center;transform:translateX(-50%);white-space:nowrap}
 .gb .lb b{display:block;font-weight:600;color:var(--ink)}
 .gb .lb.a0{left:0;transform:none;text-align:left}.gb .lb.a1{right:0;transform:none;text-align:right}
@@ -92,7 +94,7 @@ button.n{font-family:inherit;background:none;text-align:left;cursor:pointer;widt
 .r[data-lv]{cursor:pointer}.lvc.p{margin-top:4px}.lvc.p svg{height:auto;max-height:150px}.rp{animation:rp 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes rp{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(3.4);opacity:0}}@media(prefers-reduced-motion:reduce){.rp{animation:none;opacity:0}}
 .n.go,.n.w{border-color:#3f6ea0}.n.go:before{background:#62b6ff}.n.go span{color:#8fcaff}.n.w{animation:gl 1.2s steps(1) infinite;animation-delay:var(--d,0s)}@keyframes gl{50%{background:#62b6ff;color:#08203a}}.n.w:before{background:currentColor}.n.w span{color:inherit}
 .n.no{border-color:#7c3b44;background:#33222a;color:var(--loss);font-weight:600}.n.no:before{background:var(--loss)}.n.no span{color:inherit}
-@media(prefers-reduced-motion:reduce){.n.w{animation:none}}
+@media(prefers-reduced-motion:reduce){.n.w,.gb .op{animation:none}}
 .hi{background:var(--card);border:1px solid #2b3747;border-radius:16px;padding:20px 18px;line-height:1.6}.hi button{display:block;width:100%;margin-top:14px;padding:13px;border:0;border-radius:11px;background:#62b6ff;color:#0d1a29;font:inherit;font-weight:700;cursor:pointer}
 /* 고정 부분 = 계좌 색으로 밝게, 펼친 부분 = 어둡게 */
 article.p{--hi:#3a2a04;--hs:#5c430a;--lo:#a01322;--up:#0a5230;background:var(--ac)}.FX.p{--hi:#04303b;--hs:#0b4654}
@@ -283,8 +285,8 @@ const floorOf=pk=>Math.min(pk-RULE.dd,RULE.size+RULE.lock);
 function goal(acc){
  const now=S.Prop.eq&&S.Prop.eq[acc];if(now==null||acc=='Sim101')return '';
  const pk=Math.max(RULE.size,S.Prop.peak[acc]||0);                    // 닌자가 장 마감 뒤 저장한 최고 마감 잔액
- const lo=floorOf(pk),hi=RULE.size+RULE.target,X=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100)),x0=X(RULE.size),x=X(now),up=now>=RULE.size,c=up?'var(--win)':'var(--loss)',u=v=>'$'+Math.round(v).toLocaleString('en-US');
- return `<div class="gb" role="img" aria-label="정지 ${u(lo)}, 시작 ${u(RULE.size)}, 현재 ${u(now)}, 목표 ${u(hi)}"><i class="ln"></i><i class="fl" style="left:${Math.min(x0,x)}%;width:${Math.abs(x-x0)}%;background:${c}"></i>${lo<RULE.size?`<i class="t0" style="left:${x0}%"></i>`:''}<i class="me" style="left:clamp(9px,${x}%,calc(100% - 9px));background:${c}"></i><span class="nw" style="left:clamp(26px,${x}%,calc(100% - 26px))">${u(now)}</span><span class="lb a0"><b>${u(lo)}</b></span>${x0>=26?`<span class="lb" style="left:${x0}%"><b>${u(RULE.size)}</b></span>`:''}<span class="lb a1"><b>${u(hi)}</b></span></div>`}
+ const lo=floorOf(pk),hi=RULE.size+RULE.target,X=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100)),x0=X(RULE.size),x=X(now),bal=S.Prop.bal[acc]==null?now:S.Prop.bal[acc],op=now-bal,run=Math.abs(op)>=.5,xb=run?X(bal):x,up=(run?bal:now)>=RULE.size,c=up?'var(--win)':'var(--loss)',oc=op>0?'var(--win)':'var(--loss)',u=v=>'$'+Math.round(v).toLocaleString('en-US');
+ return `<div class="gb" role="img" aria-label="정지 ${u(lo)}, 시작 ${u(RULE.size)}, 현재 ${u(now)}${run?` (진행 중 ${usd(op)})`:''}, 목표 ${u(hi)}"><i class="ln"></i><i class="fl" style="left:${Math.min(x0,xb)}%;width:${Math.abs(xb-x0)}%;background:${c}"></i>${lo<RULE.size?`<i class="t0" style="left:${x0}%"></i>`:''}${run?`<i class="op" style="${op>0?`left:${xb}%`:`right:${100-xb}%`};width:max(7px,${Math.abs(x-xb)}%);--o:${oc}"></i><i class="bk" style="left:${xb}%"></i>`:`<i class="me" style="left:clamp(9px,${x}%,calc(100% - 9px));background:${c}"></i>`}<span class="nw" style="left:clamp(${run?52:26}px,${x}%,calc(100% - ${run?52:26}px))">${u(now)}${run?` <em style="color:var(--${op>0?'up':'lo'})">${op>0?'+':'-'}$${Math.round(Math.abs(op)).toLocaleString('en-US')}</em>`:''}</span><span class="lb a0"><b>${u(lo)}</b></span>${x0>=26?`<span class="lb" style="left:${x0}%"><b>${u(RULE.size)}</b></span>`:''}<span class="lb a1"><b>${u(hi)}</b></span></div>`}
 const row=(n,w,c='')=>`<div class="n${c}">${nm(n)}<span>${w}</span></div>`;
 // 진입 대기 칩을 누르면: 5분 종가 선 + 매수·매도 진입선 + 파동 치는 현재가 점. 숫자는 안 보임
 const lvc=({h,l,c,p=[]})=>{const L=[[h,'매수','var(--win)'],[l,'매도','var(--loss)']].filter(x=>x[0]>0);
