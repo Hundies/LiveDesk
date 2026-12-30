@@ -59,16 +59,16 @@ button:focus-visible{outline:2px solid #62b6ff;outline-offset:3px;border-radius:
 .lost{flex:0 0 100%;margin:0 0 8px;padding:9px 12px;border-radius:11px;background:#4a1f27;border:1px solid #8a3a45;color:#ffc9cc;font-size:13.5px}.lost b{display:block;font-size:17px;color:#ff8a8e}
 .a{padding:0 0 3px}
 /* Prop 진행 막대: 왼쪽 끝 정지, 오른쪽 끝 목표 */
-.gb{flex:0 0 100%;position:relative;height:64px;margin:4px 0 8px;font-size:12.5px;font-weight:600;color:var(--hi);line-height:1}
+.gb{flex:0 0 100%;position:relative;height:74px;margin:4px 0 8px;font-size:12.5px;font-weight:600;color:var(--hi);line-height:1}
 .gb>*{position:absolute}.gb .gv{left:0;top:0;font-size:19px;font-weight:700}.gb .gr{right:0;top:3px;font-size:15px}
-.gb .ln{left:0;right:0;top:28px;height:14px;background:#34414f}.gb .fl,.gb .op{top:28px;height:14px}
+.gb .ln{left:0;right:0;top:28px;height:24px;background:#34414f}.gb .fl,.gb .op{top:28px;height:24px}
 .gb .op{animation:gp 1.8s ease-in-out infinite;animation-delay:var(--d,0s)}@keyframes gp{50%{opacity:.5}}
-.gb .tk{top:24px;width:2.5px;height:22px;margin-left:-1.25px;border-radius:1px;background:currentColor}
-.gb .cf{top:28px;width:2.5px;height:14px;margin-left:-1.25px;background:#0b0f14}
-.gb .me{top:28px;width:2px;height:14px;margin-left:-1px;background:#fff}
+.gb .tk{top:24px;width:2.5px;height:32px;margin-left:-1.25px;border-radius:1px;background:currentColor}
+.gb .cf{top:28px;width:2.5px;height:24px;margin-left:-1.25px;background:#0b0f14}
+.gb .me{top:28px;width:2px;height:24px;margin-left:-1px;background:#fff}
 .gb .me:before,.gb .me:after{content:"";position:absolute;inset:0;background:#fff;animation:gr 1.8s ease-out infinite;animation-delay:var(--d,0s)}.gb .me:after{animation-delay:calc(var(--d,0s) - .9s)}
 @keyframes gr{0%{transform:scaleX(1);opacity:.55}85%,100%{transform:scaleX(6);opacity:0}}
-.gb .lb{top:51px;white-space:nowrap}.gb .lb.mid{transform:translateX(-50%)}.gb .gcl{color:var(--lo)}.gb .gcu{color:var(--up)}
+.gb .lb{top:61px;white-space:nowrap}.gb .lb.mid{transform:translateX(-50%)}.gb .gcl{color:var(--lo)}.gb .gcu{color:var(--up)}
 .r{display:grid;grid-template-columns:1fr auto 72px;align-items:center;gap:min(8px,1.8vw);margin-top:7px;white-space:nowrap;padding:8px 10px 8px 11px;border-radius:11px;background:#26313f;border-left:4px solid #7d8b9d}
 .r.pos{background:#17352e;border-color:var(--win)}.r.neg{background:#3a262e;border-color:var(--loss)}
 .r b{font-size:min(18px,4.6vw);letter-spacing:-.3px;color:var(--ink)}.r .v{font-size:min(20px,5.1vw);font-weight:700;letter-spacing:-.4px}
