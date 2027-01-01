@@ -424,8 +424,8 @@ function trouble(g,t){const dead=k=>t-S[k].at>STALE,we=new Date(dayOf(t)).getUTC
  if(S[g].auto===0)return ['MT5 자동매매 꺼짐','EA 진입·청산이 안 돼. 버튼을 켜야 해'];return null}
 // 계좌 제목 옆 순익 (입출금 제외, 원화 = 최신 환율). 06:00에 하루 전환. 어제(월요일엔 일요일, 거래 없으면 '거래없음')와 이번 주를 항상 둘 다
 // 거래는 07:00 기준으로 묶음: 겨울엔 Prop 강제 청산(16:40 ET)이 06:40이라 06:00으로 자르면 다음 날로 밀림
-function week(acc,t){if(!DATA)return '';loadFx();const D=Math.floor((t+3*H)/DAY)*DAY,w=new Date(D).getUTCDay(),r=rate(new Date(t+9*H).toISOString().slice(0,10));
- const won1=(n,a,b,none)=>{const l=TRADES.filter(x=>x.acc==acc&&x.ex>=a&&x.ex<b&&x.ex<=t),v=Math.round(sum(l)*r)||0;if(none&&!l.length)return `<span>${n}<b>거래없음</b></span>`;return `<span>${n}<b class="${cls(v)}">${v>0?'+':''}${won(v)}</b></span>`},y=kst(D-DAY,7);
+function week(acc,t,g){if(!DATA)return '';loadFx();const D=Math.floor((t+3*H)/DAY)*DAY,w=new Date(D).getUTCDay(),r=rate(new Date(t+9*H).toISOString().slice(0,10));
+ const won1=(n,a,b,none)=>{const l=TRADES.filter(x=>x.acc==acc&&x.ex>=a&&x.ex<b&&x.ex<=t),P=g=='Prop',v=P?Math.round(sum(l)*100)/100||0:Math.round(sum(l)*r)||0;if(none&&!l.length)return `<span>${n}<b>거래없음</b></span>`;return `<span>${n}<b class="${cls(v)}">${P?usd(v):(v>0?'+':'')+won(v)}</b></span>`},y=kst(D-DAY,7);
  return `<span class="wk">${won1('어제',y,y+DAY,w==1)}${won1('이번 주',kst(D-(w+6)%7*DAY,7),t+1)}</span>`}
 // FX는 항상 맨 위. Prop은 진입 중인 계좌가 위로, 둘 다 같으면 원래 순서
 const running=(g,acc)=>Object.values(S[g].s).some(d=>d.side&&d.acc==acc);
@@ -449,7 +449,7 @@ setInterval(ok,1e3);
 function render(){
  const t=now(),was={};document.querySelectorAll('.p').forEach(e=>was[e.dataset.k]=e.offsetTop);
  $('#main').style.setProperty('--d',`-${Date.now()%7200}ms`);$('#main').innerHTML='<div class="tt"><h1 id="ok">LiveDesk</h1><button data-cash aria-label="입출금"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6"/><path d="M20 12v4h-4a2 2 0 0 1 0-4z"/></svg></button></div>'+order(t).filter(([g,a])=>a!='Sim101'||S.Prop.bal.Sim101!=null).map(([g,acc])=>{const lost=t-S[g].at>STALE,bad=trouble(g,t);
-  return `<article class="p ${g}" data-k="${acc}"><div class="hd"><h2><button data-open="${acc}" aria-expanded="${opened==acc}">${g.toUpperCase()} ${acc=='Sim101'?'PROP_7':acc}${week(acc,t)}</button></h2>${bad?`<p class="lost${bad[2]?' mine':''}"><b>${bad[0]}</b>${bad[1]}</p>`:''}${lost?'':g=='Prop'&&goal(acc)||money(g,acc)}</div>${lost?'':account(g,acc,t)}${opened==acc?detail(g,acc):''}</article>`}).join('');
+  return `<article class="p ${g}" data-k="${acc}"><div class="hd"><h2><button data-open="${acc}" aria-expanded="${opened==acc}">${g.toUpperCase()} ${acc=='Sim101'?'PROP_7':acc}${week(acc,t,g)}</button></h2>${bad?`<p class="lost${bad[2]?' mine':''}"><b>${bad[0]}</b>${bad[1]}</p>`:''}${lost?'':g=='Prop'&&goal(acc)||money(g,acc)}</div>${lost?'':account(g,acc,t)}${opened==acc?detail(g,acc):''}</article>`}).join('');
  fit();slide(was);bump();ok();if($('#cash').open)cash()}
 
 /* ================= 입출금 모달 =================
