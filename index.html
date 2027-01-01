@@ -380,11 +380,11 @@ function journal(D,days,g,acc){
  const F=flows().filter(x=>x.g==g&&(g=='FX'||x.acc==acc));
  if(!D.length&&!F.length)return '<div class="mo"><b>기록 없음</b></div>';
  const mk=d=>new Date(+d).toISOString().slice(0,7),M=[...new Set([...D.map(mk),...F.map(x=>x.day.slice(0,7))])].sort().reverse(),m=M.includes(jm)?jm:M[0],i=M.indexOf(m),L=D.filter(d=>mk(d)==m),list=L.flatMap(d=>days[d]),q=stat(list.filter(x=>!isX(x))),t=sum(list);
- // 그 달 입금·출금·거래 합계: 달러와 원화(거래는 그날 환율, 입출금은 입출금 창과 같은 금액)
+ // 그 달 입금·출금·수익: 달러와 원화(거래는 그날 환율, 입출금은 입출금 창과 같은 금액)
  const add=(l,f)=>l.reduce((a,x)=>a+f(x),0),fm=F.filter(x=>x.day.slice(0,7)==m),cell=(n,u,w,k='')=>`<div><span>${n}</span><b class="${k}">${won(w)}</b><small>${usd(u).replace('+','')}</small></div>`,
   io=(n,k,c)=>{const l=fm.filter(x=>x.k==k);return cell(n,add(l,x=>x.usd??x.won/rate(x.day)),add(l,x=>x.won),l.length?c:'')},
   tp=(n,l,c)=>cell(n,sum(l),add(l,x=>x.pnl*rate(new Date(sess(x.en)).toISOString().slice(0,10))),l.length?c:''),
-  box=`<div class="mx">${io('입금','in','')}${io('출금','out','pos')}${tp('합계',list,cls(t))}</div>`;
+  box=`<div class="mx">${io('입금','in','')}${io('출금','out','pos')}${tp('수익',list,cls(t))}</div>`;
  const nav=(k,ar,name)=>`<button data-mon="${M[k]||''}" aria-label="${name}"${M[k]?'':' disabled'}>${ar}</button>`;
  return `<div class="mo">${nav(i+1,'◀','이전 달')}<b>${m.slice(0,4)}년 ${+m.slice(5)}월</b>${nav(i-1,'▶','다음 달')}</div>
  ${box}
