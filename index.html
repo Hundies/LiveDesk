@@ -415,7 +415,7 @@ $('#main').onclick=e=>{
 const NAME={FX:'MT5',Prop:'닌자'};
 function trouble(g,t){const dead=k=>t-S[k].at>STALE,we=new Date(dayOf(t)).getUTCDay()%6==0,o=g=='FX'?'Prop':'FX';
  if(!navigator.onLine)return ['휴대폰 인터넷 끊김','연결되면 다시 보여'];
- if(g=='FX'&&S.FX.bye)return [{1:'내가 끔: 전송 EA 제거',4:'내가 끔: 전송 차트 닫음',9:'MT5 종료됨'}[S.FX.bye]||'MT5 꺼짐',(S.FX.bye==9?'직접 닫았거나 윈도우 재시작 · ':'')+hm(S.FX.at),1];   // 3번째 = 내가 끈 것 (회색)
+ if(g=='FX'&&S.FX.bye)return [{1:'내가 끔: 전송 EA 제거',4:'내가 끔: 전송 차트 닫음',9:'MT5 종료됨'}[S.FX.bye]||'MT5 꺼짐',hm(S.FX.at),1];   // 3번째 = 내가 끈 것 (회색)
  if(dead(g)&&!S[g].at)return [NAME[g]+' 신호 없음','PC에서 아직 한 번도 안 왔어'];
  if(dead(g))return [dead(o)&&!S[o].bye?'PC 꺼짐 또는 인터넷 끊김':NAME[g]+' 오류·끊김','마지막 신호 '+(t-S[g].at>DAY/2?dl(cal(S[g].at))+' ':'')+hm(S[g].at)];
  if(g=='FX'&&S.FX.login&&S.FX.login!='9236')return ['MT5 다른 계좌로 로그인됨','지금 계좌 '+S.FX.login];
