@@ -63,6 +63,13 @@ button:focus-visible{outline:2px solid #62b6ff;outline-offset:3px;border-radius:
 .bal{flex:0 0 100%;min-width:0;max-width:100%;display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px;padding:7px 11px 8px;border-radius:11px;background:#121a25;line-height:1.2;font-size:22px;color:#e3e9f0;white-space:nowrap;letter-spacing:-.03em}.bal b{text-align:right}
 .lost{flex:0 0 100%;margin:0 0 8px;padding:9px 12px;border-radius:11px;background:#4a1f27;border:1px solid #8a3a45;color:#ffc9cc;font-size:13.5px}.lost b{display:block;font-size:17px;color:#ff8a8e}.lost.mine{background:#222b38;border-color:#3a4658;color:#a3b0c0}.lost.mine b{display:inline;margin-right:8px;color:#d5dde7}
 .a{padding:0 0 3px}
+/* FX 출금 바 */
+.FX .wk{display:flex;flex-direction:column;align-items:flex-end;margin-left:auto;margin-right:12px;line-height:1.35}.FX .wk>span{margin-right:0}
+.fg{flex:0 0 100%;margin:4px 0 6px;color:var(--hi);line-height:1}.fg .can{display:block;font-size:19px;margin-bottom:6px}
+.fg .pl{position:relative;height:90px;font-size:12.5px;font-weight:600}.fg .pl>span{position:absolute;top:4px;white-space:nowrap}
+.fg .st{left:0;color:var(--lo)}.fg .nx{transform:translateX(-50%)}.fg .lt{right:0}.fg .pl>.rl{left:0;top:78px}.fg .pl>.rr{right:0;top:78px}.fg .rl.neg{color:var(--lo)}
+.fg .tr2{position:absolute;left:0;right:0;top:24px;height:48px;background:#34414f}.fg u{display:block;height:24px;background:#3ccf86}.fg u.ro{background:#ffd60a}
+.fg i{position:absolute;top:0;width:3px;height:24px}
 /* Prop 진행 막대: 왼쪽 끝 정지, 오른쪽 끝 목표 */
 .gb{flex:0 0 100%;position:relative;height:74px;margin:4px 0 8px;font-size:12.5px;font-weight:600;color:var(--hi);line-height:1}
 .gb>*{position:absolute}.gb .gv{left:0;top:0;font-size:19px;font-weight:700}.gb .gr{right:0;top:3px;font-size:15px}
@@ -291,6 +298,18 @@ function account(g,acc,t){
 const money=(g,acc)=>{const b=S[g].bal[acc],e=S[g].eq&&S[g].eq[acc];if(b==null||e==null)return '';
  const f=Math.round((e-b)*100)/100,u=v=>usd(v).replace('+','');
  return `<span class="bal"><span>${u(b)}</span><b class="${cls(f)}">${usd(f)}</b></span>`};
+// FX 출금 바: 시작 270만원 넘는 새 수익 30만원마다 15만원 출금, 15만원은 남김(5:5). 윗줄 = 잔고, 아랫줄 = ROI
+const FXR={start:2700000,step:300000,out:150000,stop:450000,lot:5550000,from:'2027-01-02'};
+function fxGoal(acc){const b=S.FX.bal[acc];if(!DATA||b==null)return '';loadFx();
+ const today=new Date(now()+9*H).toISOString().slice(0,10),r=rate(today),bal=b*r,L=flows().filter(x=>x.g=='FX'),sm=k=>L.filter(x=>x.k==k).reduce((a,x)=>a+x.won,0),i=sm('in'),o=sm('out');
+ // 규칙 출금 = 시작일부터 15만원 단위(±10%)로 뺀 것만. 급하게 뺀 다른 금액은 기준을 올리지 않음
+ const n=L.filter(x=>x.k=='out'&&x.day>=FXR.from).reduce((a,x)=>{const w=x.usd*rate(x.day),k=Math.round(w/FXR.out);return a+(k>0&&Math.abs(w-k*FXR.out)<=k*FXR.out*.1?k:0)},0),
+  base=FXR.start+n*FXR.out,next=base+FXR.step,can=Math.max(0,Math.floor((bal-base)/FXR.step))*FXR.out,end=Math.max(FXR.lot,next),
+  x=v=>Math.max(0,Math.min(100,v/end*100)),man=v=>Math.round(v/1e4).toLocaleString('ko-KR')+'만',roi=i?(bal+o-i)/i*100:null,
+  near=next>end*.72,ln=(v,c)=>`<i style="left:min(${x(v)}%,calc(100% - 3px));background:${c}"></i>`;
+ return `<div class="fg"><b class="can">출금가능 ${won(can)}</b><div class="pl"><span class="st">정지 ${man(FXR.stop)}</span>${near?'':`<span class="nx" style="left:${x(next)}%">출금 ${man(next)}</span>`}<span class="lt">${near?`출금 ${man(next)} · `:''}랏 2배 ${man(FXR.lot)}</span>
+ <div class="tr2"><u style="width:${x(bal)}%"></u><u class="ro" style="width:${Math.max(0,Math.min(100,roi||0))}%"></u>${ln(FXR.stop,'#ff5a62')}${ln(next,'#fff')}${ln(FXR.lot,'#3dff9e')}</div>
+ ${roi==null?'':`<span class="rl${roi<0?' neg':''}">ROI ${roi>0?'+':''}${roi.toFixed(1)}%</span><span class="rr">ROI 100%</span>`}</div></div>`}
 // Tradeify Select 50K 평가: 시작 $50,000, 목표 +$3,000, 정지선 = 마감 최고 잔액 - $2,000 (시작 + $100에서 멈춤)
 const RULE={size:50000,target:3000,dd:2000,lock:100};
 const floorOf=pk=>Math.min(pk-RULE.dd,RULE.size+RULE.lock);
@@ -452,7 +471,7 @@ setInterval(ok,1e3);
 function render(){
  const t=now(),was={};document.querySelectorAll('.p').forEach(e=>was[e.dataset.k]=e.offsetTop);
  $('#main').style.setProperty('--d',`-${Date.now()%7200}ms`);$('#main').innerHTML='<div class="tt"><h1 id="ok">LiveDesk</h1><button data-cash aria-label="입출금"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6"/><path d="M20 12v4h-4a2 2 0 0 1 0-4z"/></svg></button></div>'+order(t).filter(([g,a])=>a!='Sim101'||S.Prop.bal.Sim101!=null).map(([g,acc])=>{const lost=t-S[g].at>STALE,bad=trouble(g,t);
-  return `<article class="p ${g}" data-k="${acc}"><div class="hd"><h2><button data-open="${acc}" aria-expanded="${opened==acc}">${g.toUpperCase()} ${acc=='Sim101'?'PROP_7':acc}${week(acc,t,g)}</button></h2>${bad?`<p class="lost${bad[2]?' mine':''}"><b>${bad[0]}</b>${bad[1]}</p>`:''}${lost?'':g=='Prop'&&goal(acc)||money(g,acc)}</div>${lost?'':account(g,acc,t)}${opened==acc?detail(g,acc):''}</article>`}).join('');
+  return `<article class="p ${g}" data-k="${acc}"><div class="hd"><h2><button data-open="${acc}" aria-expanded="${opened==acc}">${g.toUpperCase()} ${acc=='Sim101'?'PROP_7':acc}${week(acc,t,g)}</button></h2>${bad?`<p class="lost${bad[2]?' mine':''}"><b>${bad[0]}</b>${bad[1]}</p>`:''}${lost?'':g=='Prop'&&goal(acc)||money(g,acc)}${g=='FX'?fxGoal(acc):''}</div>${lost?'':account(g,acc,t)}${opened==acc?detail(g,acc):''}</article>`}).join('');
  fit();slide(was);bump();ok();if($('#cash').open)cash()}
 
 /* ================= 입출금 모달 =================
