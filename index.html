@@ -49,7 +49,7 @@ button:focus-visible{outline:2px solid #62b6ff;outline-offset:3px;border-radius:
 .tr small{display:block;color:var(--mute);font-size:11.5px}
 .mo{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;font-size:15px}.mo b{min-width:106px;text-align:center}
 .mo button{border:0;border-radius:8px;background:#283445;color:var(--ink);font:inherit;font-size:12px;padding:5px 14px;cursor:pointer}.mo button:disabled{opacity:.3;cursor:default}
-.mx{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.mx div{background:#222d3b;border-radius:9px;padding:5px 9px;display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:6px}.mx span{font-size:12px;color:var(--mute)}.mx b{font-size:15px;text-align:right}.mx small{grid-column:1/-1;text-align:right;font-size:11.5px;color:var(--mute)}
+.mx{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}.mx div{background:#222d3b;border-radius:9px;padding:5px 7px;text-align:center;min-width:0}.mx span{font-size:12px;color:var(--mute)}.mx span,.mx b,.mx small{display:block}.mx b{font-size:15px}.mx small{font-size:11.5px;color:var(--mute)}
 .ms{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding:6px 0 2px}.tr .amt{font-weight:700}
 .jt{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:14px;padding:9px 12px;border:0;border-radius:10px;background:#283445;color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer;text-align:left}
 .jt span{color:var(--ac);font-size:17px}
@@ -380,15 +380,15 @@ function journal(D,days,g,acc){
  const F=flows().filter(x=>x.g==g&&(g=='FX'||x.acc==acc));
  if(!D.length&&!F.length)return '<div class="mo"><b>기록 없음</b></div>';
  const mk=d=>new Date(+d).toISOString().slice(0,7),M=[...new Set([...D.map(mk),...F.map(x=>x.day.slice(0,7))])].sort().reverse(),m=M.includes(jm)?jm:M[0],i=M.indexOf(m),L=D.filter(d=>mk(d)==m),list=L.flatMap(d=>days[d]),q=stat(list.filter(x=>!isX(x))),t=sum(list);
- // 그 달 입금·출금·익절·손절: 달러와 원화(거래는 그날 환율, 입출금은 입출금 창과 같은 금액)
+ // 그 달 입금·출금·거래 합계: 달러와 원화(거래는 그날 환율, 입출금은 입출금 창과 같은 금액)
  const add=(l,f)=>l.reduce((a,x)=>a+f(x),0),fm=F.filter(x=>x.day.slice(0,7)==m),cell=(n,u,w,k='')=>`<div><span>${n}</span><b class="${k}">${usd(u).replace('+','')}</b><small>${won(w)}</small></div>`,
   io=(n,k,c)=>{const l=fm.filter(x=>x.k==k);return cell(n,add(l,x=>x.usd??x.won/rate(x.day)),add(l,x=>x.won),l.length?c:'')},
   tp=(n,l,c)=>cell(n,sum(l),add(l,x=>x.pnl*rate(new Date(sess(x.en)).toISOString().slice(0,10))),l.length?c:''),
-  box=`<div class="mx">${io('입금','in','')}${io('출금','out','pos')}${tp('익절',list.filter(x=>x.pnl>0),'pos')}${tp('손절',list.filter(x=>x.pnl<0),'neg')}</div>`;
+  box=`<div class="mx">${io('입금','in','')}${io('출금','out','pos')}${tp('합계',list,cls(t))}</div>`;
  const nav=(k,ar,name)=>`<button data-mon="${M[k]||''}" aria-label="${name}"${M[k]?'':' disabled'}>${ar}</button>`;
  return `<div class="mo">${nav(i+1,'◀','이전 달')}<b>${m.slice(0,4)}년 ${+m.slice(5)}월</b>${nav(i-1,'▶','다음 달')}</div>
  ${box}
- <div class="ms"><span>${list.length}건, ${q.w}승 ${q.n-q.w}패</span><b class="${cls(t)}">${usd(t)}</b></div>`+L.map(d=>{const v=sum(days[d]);return `<div class="dy"><span>${dl(+d)}</span><span class="${cls(v)}">${usd(v)}</span></div>`+days[d].map(x=>`<div class="tr"><span class="wl${isX(x)?' x':x.pnl>0?'':' l'}">${isX(x)?'외':x.pnl>0?'승':'패'}</span><div>${esc(x.id)} ${esc(x.side)}<small>${esc(x.q)}, ${hm(x.en)}~${hm(x.ex)} ${esc(x.why)}</small></div><span class="amt ${cls(x.pnl)}">${usd(x.pnl)}</span></div>`).join('')}).join('')}
+ <div class="ms"><span>${list.length}건, ${q.w}승 ${q.n-q.w}패</span></div>`+L.map(d=>{const v=sum(days[d]);return `<div class="dy"><span>${dl(+d)}</span><span class="${cls(v)}">${usd(v)}</span></div>`+days[d].map(x=>`<div class="tr"><span class="wl${isX(x)?' x':x.pnl>0?'':' l'}">${isX(x)?'외':x.pnl>0?'승':'패'}</span><div>${esc(x.id)} ${esc(x.side)}<small>${esc(x.q)}, ${hm(x.en)}~${hm(x.ex)} ${esc(x.why)}</small></div><span class="amt ${cls(x.pnl)}">${usd(x.pnl)}</span></div>`).join('')}).join('')}
 function detail(g,acc){
  const l=TRADES.filter(x=>x.acc==acc),ok=l.filter(x=>!isX(x)),a=stat(ok),tot=sum(l),lb=[...l].reverse().find(x=>x.bal!=null),bal=S[g].bal[acc]??(lb?lb.bal:RULE.size),days={},ids=[...new Set(ok.map(x=>x.id))];
  if(!DATA)return '<section class="dt">기록을 불러오는 중</section>';
