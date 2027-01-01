@@ -233,7 +233,7 @@ function digest(){const t=now();
   (f.pos||[]).forEach(q=>{const d=x.s[q.m]=x.s[q.m]||{};d.side=q.s;d.pnl=+q.p;d.acc='9236'});
   (f.pl||[]).forEach(q=>{if(x.s[q.m])x.s[q.m].pl={e:+q.e,sl:+q.sl,tp:+q.tp,slm:+q.slm||0,tpm:+q.tpm||0,c:+q.c,h:(q.h||[]).map(Number)}});
   (f.lv||[]).forEach(q=>{if(x.s[q.m])x.s[q.m].lv={h:+q.h,l:+q.l,c:+q.c,p:(q.ph||[]).map(Number)}});S.FX=x}
- const n=raw.Prop;if(n){const x={at:n.at,conn:n.conn,bal:{},eq:{},peak:{},s:{}};
+ const n=raw.Prop;if(n){const x={at:n.at,conn:n.conn,bye:n.bye,bal:{},eq:{},peak:{},s:{}};
   for(const a in n.acc||{}){const c=n.acc[a];x.bal[a]=c.bal;x.eq[a]=c.eq;x.peak[a]=c.peak;
    ST.filter(s=>s.g=='Prop'&&s.acc==a&&!s.p7).forEach(s=>{const li=c.st&&c.st[s.id];x.s[s.id]=li?read(s,li,t):(n.alive||[]).includes(s.id)?{on:1}:{on:0};if((c.ord||[]).includes(s.i))x.s[s.id].wait=2});
    (c.lv||[]).forEach(q=>ST.filter(s=>s.acc==a&&s.i&&s.i==q.i).forEach(s=>{if(x.s[s.id])x.s[s.id].lv={h:+q.h,l:+q.l,c:+q.c,p:(q.ph||[]).map(Number)}}));
@@ -416,6 +416,7 @@ const NAME={FX:'MT5',Prop:'닌자'};
 function trouble(g,t){const dead=k=>t-S[k].at>STALE,we=new Date(dayOf(t)).getUTCDay()%6==0,o=g=='FX'?'Prop':'FX';
  if(!navigator.onLine)return ['휴대폰 인터넷 끊김','연결되면 다시 보여'];
  if(g=='FX'&&S.FX.bye)return [{1:'내가 끔: 전송 EA 제거',4:'내가 끔: 전송 차트 닫음',9:'MT5 종료됨'}[S.FX.bye]||'MT5 꺼짐',hm(S.FX.at),1];   // 3번째 = 내가 끈 것 (회색)
+ if(g=='Prop'&&S.Prop.bye)return ['닌자 종료됨',hm(S.Prop.at),1];
  if(dead(g)&&!S[g].at)return [NAME[g]+' 신호 없음','PC에서 아직 한 번도 안 왔어'];
  if(dead(g))return [dead(o)&&!S[o].bye?'PC 꺼짐 또는 인터넷 끊김':NAME[g]+' 오류·끊김','마지막 신호 '+(t-S[g].at>DAY/2?dl(cal(S[g].at))+' ':'')+hm(S[g].at)];
  if(g=='FX'&&S.FX.login&&S.FX.login!='9236')return ['MT5 다른 계좌로 로그인됨','지금 계좌 '+S.FX.login];
