@@ -253,8 +253,9 @@ const symOf=(g,k)=>SYM[k]||(g=='Prop'?k.replace(/^P7_/,'').split('_')[0]:k.start
 // 왼쪽에 종목이 있으니 칩에는 앞의 종목 이름을 뺌 (XAU_R → R). 통화쌍은 가운데 /
 const short=(g,k)=>{const n=nm(k),i=n.indexOf('_');return i>0&&symOf(g,k).startsWith(n.slice(0,i))?n.slice(i+1):n};
 const pair=y=>y.replace(/^(XAU|XAG|XTI|XBR|USD|EUR|GBP|AUD|NZD|CAD|CHF)(USD|JPY|EUR|GBP|AUD|NZD|CAD|CHF)$/,'$1/$2');
+const LABEL={'코인':'Crypto',JP225:'Nikkei<br>225','통화':'Currency'};
 function grouped(g,items){const o=new Map();items.forEach(([k,h])=>{const y=symOf(g,k);o.set(y,(o.get(y)||'')+h)});
- return o.size?`<div class="gs">${[...o].map(([y,h])=>`<div class="gr2"><h6>${esc(pair(y))}</h6><div class="ns">${h}</div></div>`).join('')}</div>`:''}
+ return o.size?`<div class="gs">${[...o].map(([y,h])=>`<div class="gr2"><h6>${LABEL[y]||esc(pair(y))}</h6><div class="ns">${h}</div></div>`).join('')}</div>`:''}
 function account(g,acc,t){
  const today=Math.floor((t+3*H)/DAY)*DAY,live=tradeDay(today),run=[],wait=[],no=[],rest=[],next={};
  const end=kst(today,30);                                              // 하루 = 06:00~다음 날 06:00
