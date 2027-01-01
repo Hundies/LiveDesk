@@ -69,7 +69,7 @@ button:focus-visible{outline:2px solid #62b6ff;outline-offset:3px;border-radius:
 /* FX 출금 바 */
 .fg{flex:0 0 100%;margin:4px 0 6px;color:var(--hi);line-height:1}.fg .can{display:block;font-size:19px;margin-bottom:6px}
 .fg .pl{position:relative;height:90px;font-size:12.5px;font-weight:600}.fg .pl>span{position:absolute;top:4px;white-space:nowrap}
-.fg .st{left:0;color:var(--lo)}.fg .nx{transform:translateX(-50%)}.fg .lt{right:0}.fg .pl>.rl{left:0;top:78px}.fg .pl>.rr{right:0;top:78px}.fg .rl.neg{color:var(--lo)}
+.fg .st{left:0;color:var(--lo)}.fg .nx{transform:translateX(-50%)}.fg .lt{right:0}.fg .pl>.rl{left:0;top:78px}.fg .pl>.rr{right:0;top:78px}
 .fg .tr2{position:absolute;left:0;right:0;top:24px;height:48px;background:#34414f}.fg u{display:block;height:24px;background:#3ccf86}.fg u.ro{background:#ffd60a}
 .fg i{position:absolute;top:0;width:3px;height:24px}
 /* Prop 진행 막대: 왼쪽 끝 정지, 오른쪽 끝 목표 */
@@ -303,23 +303,23 @@ const folded=(acc,n,h)=>n?`<button class="jt wt" data-wait="${acc}" aria-expande
 const money=(g,acc)=>{const b=S[g].bal[acc],e=S[g].eq&&S[g].eq[acc];if(b==null||e==null)return '';
  const f=Math.round((e-b)*100)/100,u=v=>usd(v).replace('+','');
  return `<span class="bal"><span>${u(b)}</span><b class="${cls(f)}">${usd(f)}</b></span>`};
-// FX 출금 바: 시작 270만원 넘는 새 수익 30만원마다 15만원 출금, 15만원은 남김(5:5). 윗줄 = 잔고, 아랫줄 = ROI
+// FX 출금 바: 시작 270만원 넘는 새 수익 30만원마다 15만원 출금, 15만원은 남김(5:5). 윗줄 = 잔고, 아랫줄 = 수익 출금 합계(끝까지 차면 입금 원금 회수)
 const FXR={start:2700000,step:300000,out:150000,stop:450000,lot:5550000,from:'2027-01-02'};
 // 출금 구분: 새 출금이 뜨면 카드에서 물어봄. 답은 매매일지 문서(app/journal)의 notes에 저장해 폰·PC가 같이 봄
 const outKey=x=>'ldo:'+x.day+':'+x.usd,outTag=x=>(CFG.notes||{})[outKey(x)],mine=x=>x.g=='FX'&&x.k=='out'&&x.day>=FXR.from;
 let saveTag=()=>{};
 const tagBtn=(k,v,now)=>`<button data-tag="${k}" data-v="${v}" aria-pressed="${now==v}">${v=='p'?'수익금':'급한 돈'}</button>`;
 function fxGoal(acc){const b=S.FX.bal[acc];if(!DATA||b==null)return '';loadFx();
- const today=new Date(now()+9*H).toISOString().slice(0,10),r=rate(today),bal=b*r,L=flows().filter(x=>x.g=='FX'),sm=k=>L.filter(x=>x.k==k).reduce((a,x)=>a+x.won,0),i=sm('in'),o=sm('out');
+ const today=new Date(now()+9*H).toISOString().slice(0,10),r=rate(today),bal=b*r,L=flows().filter(x=>x.g=='FX'),i=L.filter(x=>x.k=='in').reduce((a,x)=>a+x.won,0);
  // 수익금이라고 고른 출금만 출금선을 올리고 아래 출금 합계에 넣음. 급한 돈·아직 안 고른 건 제외
  const got=L.filter(x=>mine(x)&&outTag(x)=='p'),took=got.reduce((a,x)=>a+x.won,0),ask=L.filter(x=>mine(x)&&!outTag(x));
  const n=Math.round(got.reduce((a,x)=>a+x.usd*rate(x.day),0)/FXR.out),
   base=FXR.start+n*FXR.out,next=base+FXR.step,can=Math.max(0,Math.floor((bal-base)/FXR.step))*FXR.out,end=Math.max(FXR.lot,next),
-  x=v=>Math.max(0,Math.min(100,v/end*100)),man=v=>Math.round(v/1e4).toLocaleString('ko-KR')+'만',roi=i?(bal+o-i)/i*100:null,
+  x=v=>Math.max(0,Math.min(100,v/end*100)),man=v=>Math.round(v/1e4).toLocaleString('ko-KR')+'만',
   near=next>end*.72,ln=(v,c)=>`<i style="left:min(${x(v)}%,calc(100% - 3px));background:${c}"></i>`;
  return `<div class="fg">${ask.map(x=>`<div class="ask"><b>${+x.day.slice(5,7)}/${+x.day.slice(8,10)} 출금 ${won(x.won)}</b> 무슨 돈이야?<span>${tagBtn(outKey(x),'p')}${tagBtn(outKey(x),'u')}</span></div>`).join('')}<b class="can">출금가능 ${won(can)}</b><div class="pl"><span class="st">정지 ${man(FXR.stop)}</span>${near?'':`<span class="nx" style="left:${x(next)}%">출금 ${man(next)}</span>`}<span class="lt">${near?`출금 ${man(next)} · `:''}랏 2배 ${man(FXR.lot)}</span>
- <div class="tr2"><u style="width:${x(bal)}%"></u><u class="ro" style="width:${Math.max(0,Math.min(100,roi||0))}%"></u>${ln(FXR.stop,'#ff5a62')}${ln(next,'#fff')}${ln(FXR.lot,'#3dff9e')}</div>
- ${roi==null?'':`<span class="rl${roi<0?' neg':''}">ROI ${roi>0?'+':''}${roi.toFixed(1)}% · 출금 ${won(took)}</span><span class="rr">ROI 100%</span>`}</div></div>`}
+ <div class="tr2"><u style="width:${x(bal)}%"></u><u class="ro" style="width:${i?Math.min(100,took/i*100):0}%"></u>${ln(FXR.stop,'#ff5a62')}${ln(next,'#fff')}${ln(FXR.lot,'#3dff9e')}</div>
+ ${i?`<span class="rl">출금 ${won(took)}</span><span class="rr">원금 ${man(i)}</span>`:''}</div></div>`}
 // Tradeify Select 50K 평가: 시작 $50,000, 목표 +$3,000, 정지선 = 마감 최고 잔액 - $2,000 (시작 + $100에서 멈춤)
 const RULE={size:50000,target:3000,dd:2000,lock:100};
 const floorOf=pk=>Math.min(pk-RULE.dd,RULE.size+RULE.lock);
