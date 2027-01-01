@@ -49,6 +49,7 @@ button:focus-visible{outline:2px solid #62b6ff;outline-offset:3px;border-radius:
 .tr small{display:block;color:var(--mute);font-size:11.5px}
 .mo{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;font-size:15px}.mo b{min-width:106px;text-align:center}
 .mo button{border:0;border-radius:8px;background:#283445;color:var(--ink);font:inherit;font-size:12px;padding:5px 14px;cursor:pointer}.mo button:disabled{opacity:.3;cursor:default}
+.mx{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.mx div{background:#222d3b;border-radius:9px;padding:5px 9px;display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:6px}.mx span{font-size:12px;color:var(--mute)}.mx b{font-size:15px;text-align:right}.mx small{grid-column:1/-1;text-align:right;font-size:11.5px;color:var(--mute)}
 .ms{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding:6px 0 2px}.tr .amt{font-weight:700}
 .jt{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:14px;padding:9px 12px;border:0;border-radius:10px;background:#283445;color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer;text-align:left}
 .jt span{color:var(--ac);font-size:17px}
@@ -375,11 +376,18 @@ function pace(D,T,net,acc){let k=0;for(let d=D;d<T;d+=DAY)if(tradeDay(d))k++;if(
   row2=(n,x,y)=>`<h5>${n}</h5><div><span>평가 통과</span>${x}</div><div><span>버퍼 도착</span>${y}</div>`,t=btRun(acc,net,Math.max(0,(S.Prop.peak[acc]||0)-RULE.size)*(acc!='Sim101')),z=(o,q)=>dt(o.d==null?null:step(o.d),q,o.p);
  return `<div><span>거래일</span><b>${k}일</b></div><div><span>거래일 평균</span><b class="${cls(a)}">${usd(a)}</b></div>${row2('현재 속도로 가면',dt(go(left),!left),dt(go(left+BUFFER)))}${t?row2('백테스트 기준',z(t.a,!left),z(t.b)):''}`}
 // 매매일지: 한 달씩 보기
-function journal(D,days){
- if(!D.length)return '<div class="mo"><b>기록 없음</b></div>';
- const mk=d=>new Date(+d).toISOString().slice(0,7),M=[...new Set(D.map(mk))],m=M.includes(jm)?jm:M[0],i=M.indexOf(m),L=D.filter(d=>mk(d)==m),list=L.flatMap(d=>days[d]),q=stat(list.filter(x=>!isX(x))),t=sum(list);
+function journal(D,days,g,acc){
+ const F=flows().filter(x=>x.g==g&&(g=='FX'||x.acc==acc));
+ if(!D.length&&!F.length)return '<div class="mo"><b>기록 없음</b></div>';
+ const mk=d=>new Date(+d).toISOString().slice(0,7),M=[...new Set([...D.map(mk),...F.map(x=>x.day.slice(0,7))])].sort().reverse(),m=M.includes(jm)?jm:M[0],i=M.indexOf(m),L=D.filter(d=>mk(d)==m),list=L.flatMap(d=>days[d]),q=stat(list.filter(x=>!isX(x))),t=sum(list);
+ // 그 달 입금·출금·익절·손절: 달러와 원화(거래는 그날 환율, 입출금은 입출금 창과 같은 금액)
+ const add=(l,f)=>l.reduce((a,x)=>a+f(x),0),fm=F.filter(x=>x.day.slice(0,7)==m),cell=(n,u,w,k='')=>`<div><span>${n}</span><b class="${k}">${usd(u).replace('+','')}</b><small>${won(w)}</small></div>`,
+  io=(n,k,c)=>{const l=fm.filter(x=>x.k==k);return cell(n,add(l,x=>x.usd??x.won/rate(x.day)),add(l,x=>x.won),l.length?c:'')},
+  tp=(n,l,c)=>cell(n,sum(l),add(l,x=>x.pnl*rate(new Date(sess(x.en)).toISOString().slice(0,10))),l.length?c:''),
+  box=`<div class="mx">${io('입금','in','')}${io('출금','out','pos')}${tp('익절',list.filter(x=>x.pnl>0),'pos')}${tp('손절',list.filter(x=>x.pnl<0),'neg')}</div>`;
  const nav=(k,ar,name)=>`<button data-mon="${M[k]||''}" aria-label="${name}"${M[k]?'':' disabled'}>${ar}</button>`;
  return `<div class="mo">${nav(i+1,'◀','이전 달')}<b>${m.slice(0,4)}년 ${+m.slice(5)}월</b>${nav(i-1,'▶','다음 달')}</div>
+ ${box}
  <div class="ms"><span>${list.length}건, ${q.w}승 ${q.n-q.w}패</span><b class="${cls(t)}">${usd(t)}</b></div>`+L.map(d=>{const v=sum(days[d]);return `<div class="dy"><span>${dl(+d)}</span><span class="${cls(v)}">${usd(v)}</span></div>`+days[d].map(x=>`<div class="tr"><span class="wl${isX(x)?' x':x.pnl>0?'':' l'}">${isX(x)?'외':x.pnl>0?'승':'패'}</span><div>${esc(x.id)} ${esc(x.side)}<small>${esc(x.q)}, ${hm(x.en)}~${hm(x.ex)} ${esc(x.why)}</small></div><span class="amt ${cls(x.pnl)}">${usd(x.pnl)}</span></div>`).join('')}).join('')}
 function detail(g,acc){
  const l=TRADES.filter(x=>x.acc==acc),ok=l.filter(x=>!isX(x)),a=stat(ok),tot=sum(l),lb=[...l].reverse().find(x=>x.bal!=null),bal=S[g].bal[acc]??(lb?lb.bal:RULE.size),days={},ids=[...new Set(ok.map(x=>x.id))];
@@ -389,13 +397,13 @@ function detail(g,acc){
  <h4>요약</h4><div class="ss">${c('누적 순익',usd(tot),cls(tot))}${c('거래',a.n+'회')}${c('승률',a.wr+'%')}${c('거래당 평균',usd(a.avg),cls(a.avg))}${c('승 / 패',a.w+' / '+(a.n-a.w))}${c('30회 판정',a.n<30?(30-a.n)+'회 남음':'가능')}</div>
  ${ids.length>1?`<h4>전략별 성적</h4>${ids.map(i=>[i,stat(ok.filter(x=>x.id==i))]).sort((x,y)=>y[1].sum-x[1].sum).map(([i,q])=>`<div class="sg"><b>${esc(i)}</b><span>${q.w}승 ${q.n-q.w}패, ${q.wr}%</span><b class="${cls(q.sum)}">${usd(q.sum)}</b></div>`).join('')}`:''}
  ${g=='Prop'?term(acc,l,acc=='Sim101'?tot:bal-RULE.size):''}
- <button class="jt" data-jr aria-expanded="${jr}"><span>매매일지<small>${l.length}건</small></span></button>${jr?journal(D,days):''}
+ <button class="jt" data-jr aria-expanded="${jr}"><span>매매일지<small>${l.length}건</small></span></button>${jr?journal(D,days,g,acc):''}
  <button class="mb" data-open="${acc}">접기</button></section>`}
 $('#main').onkeydown=e=>{if((e.key=='Enter'||e.key==' ')&&e.target.matches('.r[data-lv]')){e.preventDefault();e.target.click()}};
 $('#main').onclick=e=>{
  if(e.target.closest('[data-cash]')){cOpen='';cash();$('#cash').showModal();loadFx();return}
  const lb=e.target.closest('[data-lv]');if(lb){lvOpen=lvOpen==lb.dataset.lv?'':lb.dataset.lv;render();return}
- if(e.target.closest('[data-jr]')){jr=!jr;jm='';render();document.querySelector('[data-jr]').focus({preventScroll:true});return}
+ if(e.target.closest('[data-jr]')){jr=!jr;jm='';if(jr)loadFx();render();document.querySelector('[data-jr]').focus({preventScroll:true});return}
  const mo=e.target.closest('[data-mon]');if(mo){jm=mo.dataset.mon;render();return}
  const b=e.target.closest('[data-open]');if(!b)return;const k=b.dataset.open,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  opened=opened==k?'':k;jm='';jr=false;if(!opened)shown=null;render();
@@ -454,7 +462,7 @@ const near=(a,b,n)=>Math.abs(Date.parse(a)-Date.parse(b))<=n*DAY,won=v=>(v<0?'-'
 const rate=d=>{const k=Object.keys(RATE).filter(x=>x<=d).sort().pop();return k&&near(k,d,10)?RATE[k]:RATE0};
 let fxAsk=0;
 function loadFx(){const t=now();if(t-fxAsk<6*H)return;fxAsk=t;
- fetch('https://api.frankfurter.dev/v1/2026-10-25..?base=USD&symbols=KRW').then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{const o={};for(const d in j.rates)o[d]=j.rates[d].KRW;RATE=o;try{localStorage.setItem('ld_rate',JSON.stringify(o))}catch(e){}if($('#cash').open)cash()}).catch(e=>{fxAsk=0;console.log(e)})}
+ fetch('https://api.frankfurter.dev/v1/2026-10-25..?base=USD&symbols=KRW').then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{const o={};for(const d in j.rates)o[d]=j.rates[d].KRW;RATE=o;try{localStorage.setItem('ld_rate',JSON.stringify(o))}catch(e){}if($('#cash').open)cash();if(jr)render()}).catch(e=>{fxAsk=0;console.log(e)})}
 function flows(){
  // 출금이 반려돼 같은 금액이 돌아온 것은 둘 다 뺌 (14일 안)
  const f=MONEY.filter(x=>x.g=='FX').map(x=>({...x})),skip=new Set();
