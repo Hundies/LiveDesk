@@ -310,9 +310,10 @@ function fxGoal(acc){const b=S.FX.bal[acc];if(!DATA||b==null)return '';loadFx();
   base=FXR.start+n*FXR.out,next=base+FXR.step,can=Math.max(0,Math.floor((bal-base)/FXR.step))*FXR.out,end=Math.max(FXR.lot,next),
   x=v=>Math.max(0,Math.min(100,v/end*100)),man=v=>Math.round(v/1e4).toLocaleString('ko-KR')+'만',roi=i?(bal+o-i)/i*100:null,
   near=next>end*.72,ln=(v,c)=>`<i style="left:min(${x(v)}%,calc(100% - 3px));background:${c}"></i>`;
+ const took=L.filter(x=>x.k=='out'&&x.day>=FXR.from).reduce((a,x)=>a+x.won,0);   // 규칙 시작일부터 실제 뺀 원화
  return `<div class="fg"><b class="can">출금가능 ${won(can)}</b><div class="pl"><span class="st">정지 ${man(FXR.stop)}</span>${near?'':`<span class="nx" style="left:${x(next)}%">출금 ${man(next)}</span>`}<span class="lt">${near?`출금 ${man(next)} · `:''}랏 2배 ${man(FXR.lot)}</span>
  <div class="tr2"><u style="width:${x(bal)}%"></u><u class="ro" style="width:${Math.max(0,Math.min(100,roi||0))}%"></u>${ln(FXR.stop,'#ff5a62')}${ln(next,'#fff')}${ln(FXR.lot,'#3dff9e')}</div>
- ${roi==null?'':`<span class="rl${roi<0?' neg':''}">ROI ${roi>0?'+':''}${roi.toFixed(1)}%</span><span class="rr">ROI 100%</span>`}</div></div>`}
+ ${roi==null?'':`<span class="rl${roi<0?' neg':''}">ROI ${roi>0?'+':''}${roi.toFixed(1)}% · 출금 ${won(took)}</span><span class="rr">ROI 100%</span>`}</div></div>`}
 // Tradeify Select 50K 평가: 시작 $50,000, 목표 +$3,000, 정지선 = 마감 최고 잔액 - $2,000 (시작 + $100에서 멈춤)
 const RULE={size:50000,target:3000,dd:2000,lock:100};
 const floorOf=pk=>Math.min(pk-RULE.dd,RULE.size+RULE.lock);
