@@ -63,8 +63,8 @@ button:focus-visible{outline:2px solid #62b6ff;outline-offset:3px;border-radius:
 .bal{flex:0 0 100%;min-width:0;max-width:100%;display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px;padding:7px 11px 8px;border-radius:11px;background:#121a25;line-height:1.2;font-size:22px;color:#e3e9f0;white-space:nowrap;letter-spacing:-.03em}.bal b{text-align:right}
 .lost{flex:0 0 100%;margin:0 0 8px;padding:9px 12px;border-radius:11px;background:#4a1f27;border:1px solid #8a3a45;color:#ffc9cc;font-size:13.5px}.lost b{display:block;font-size:17px;color:#ff8a8e}.lost.mine{background:#222b38;border-color:#3a4658;color:#a3b0c0}.lost.mine b{display:inline;margin-right:8px;color:#d5dde7}
 .a{padding:0 0 3px}
+.jt.wt{margin:6px 0 4px;background:#18212d}
 /* FX 출금 바 */
-.FX .wk{display:flex;flex-direction:column;align-items:flex-end;margin-left:auto;margin-right:12px;line-height:1.35}.FX .wk>span{margin-right:0}
 .fg{flex:0 0 100%;margin:4px 0 6px;color:var(--hi);line-height:1}.fg .can{display:block;font-size:19px;margin-bottom:6px}
 .fg .pl{position:relative;height:90px;font-size:12.5px;font-weight:600}.fg .pl>span{position:absolute;top:4px;white-space:nowrap}
 .fg .st{left:0;color:var(--lo)}.fg .nx{transform:translateX(-50%)}.fg .lt{right:0}.fg .pl>.rl{left:0;top:78px}.fg .pl>.rr{right:0;top:78px}.fg .rl.neg{color:var(--lo)}
@@ -290,10 +290,13 @@ function account(g,acc,t){
  const day=e=>cal(+e)-cal(t)>=DAY&&e-t>DAY?WD[new Date(cal(+e)).getUTCDay()]+' ':'';
  return `<section class="a">`
   +run.sort((a,b)=>b[1]-a[1]).map(([n,v,x])=>{const p=S[g].s[n]&&S[g].s[n].pl,o=p&&lvOpen==n;return `<div${p?` data-lv="${esc(n)}" role="button" tabindex="0" aria-expanded="${!!o}"`:''} class="r ${cls(v)}${S[g].conn===0?' still':''}" style="--d:-${Date.now()%7200}ms"><b>${esc(nm(n))}</b><span class="v ${cls(v)}" data-v="${esc(acc+n)}">${usd(v)}</span><span class="x">${x=='수동'?'':x?x+' 청산':'조건 청산'}</span></div>`+(o?pvc(p,S[g].s[n].side):'')}).join('')
-  +grouped(g,[...wait.map(n=>{const v=S[g].s[n]&&S[g].s[n].lv;if(!v)return [n,row(short(g,n),'대기중',' w')];const o=lvOpen==n;return [n,`<button class="n w" data-lv="${esc(n)}" aria-expanded="${o}">${esc(short(g,n))}<span>대기중</span></button>`+(o?lvc(v):'')]}),
+  +folded(acc,wait.length+Object.values(next).flat().length+rest.length+no.length,grouped(g,[...wait.map(n=>{const v=S[g].s[n]&&S[g].s[n].lv;if(!v)return [n,row(short(g,n),'대기중',' w')];const o=lvOpen==n;return [n,`<button class="n w" data-lv="${esc(n)}" aria-expanded="${o}">${esc(short(g,n))}<span>대기중</span></button>`+(o?lvc(v):'')]}),
    ...Object.keys(next).sort((a,b)=>a-b).flatMap(e=>next[e].map(n=>[n,row(short(g,n),day(e)+hm(+e),live&&e<end?' go':'')])),
    ...rest.sort((a,b)=>a[3]-b[3]).map(([n,w,c])=>[n,row(short(g,n),w,c)]),
-   ...no.map(([n,w])=>[n,row(short(g,n),w,' no')])])+'</section>'}
+   ...no.map(([n,w])=>[n,row(short(g,n),w,' no')])]))+'</section>'}
+// 대기 전략은 접어 두고, 눌러서 펼침. 펼친 계좌는 기억
+let wOpen={};try{wOpen=JSON.parse(localStorage.getItem('ld_wait')||'{}')}catch(e){}
+const folded=(acc,n,h)=>n?`<button class="jt wt" data-wait="${acc}" aria-expanded="${!!wOpen[acc]}">대기 전략 ${n}개</button>`+(wOpen[acc]?h:''):''
 // 고정 잔액, 진입 중 손익 합계
 const money=(g,acc)=>{const b=S[g].bal[acc],e=S[g].eq&&S[g].eq[acc];if(b==null||e==null)return '';
  const f=Math.round((e-b)*100)/100,u=v=>usd(v).replace('+','');
@@ -422,6 +425,7 @@ function detail(g,acc){
 $('#main').onkeydown=e=>{if((e.key=='Enter'||e.key==' ')&&e.target.matches('.r[data-lv]')){e.preventDefault();e.target.click()}};
 $('#main').onclick=e=>{
  if(e.target.closest('[data-cash]')){cOpen='';cash();$('#cash').showModal();loadFx();return}
+ const wt=e.target.closest('[data-wait]');if(wt){const k=wt.dataset.wait;wOpen[k]=!wOpen[k];try{localStorage.setItem('ld_wait',JSON.stringify(wOpen))}catch(x){}render();document.querySelector(`[data-wait="${k}"]`).focus({preventScroll:true});return}
  const lb=e.target.closest('[data-lv]');if(lb){lvOpen=lvOpen==lb.dataset.lv?'':lb.dataset.lv;render();return}
  if(e.target.closest('[data-jr]')){jr=!jr;jm='';if(jr)loadFx();render();document.querySelector('[data-jr]').focus({preventScroll:true});return}
  const mo=e.target.closest('[data-mon]');if(mo){jm=mo.dataset.mon;render();return}
