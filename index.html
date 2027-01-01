@@ -66,6 +66,7 @@ button:focus-visible{outline:2px solid #62b6ff;outline-offset:3px;border-radius:
 .jt.wt{margin:6px 0 4px;background:#18212d}
 .ask{margin-bottom:10px;padding:10px 11px;border-radius:11px;background:#121a25;color:#e3e9f0;font-size:14px;line-height:1.4}.ask span{display:flex;gap:8px;margin-top:8px}.ask button{flex:1;padding:9px;border:0;border-radius:9px;background:#283445;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .tg{display:flex;gap:4px;margin-top:4px}.tg button{padding:3px 8px;border:1px solid #34445a;border-radius:7px;background:none;color:var(--mute);font:inherit;font-size:12px;cursor:pointer}.tg button[aria-pressed=true]{background:#3de0ff;border-color:#3de0ff;color:#04303b;font-weight:700}
+.FX .wk{display:flex;flex-direction:column;align-items:flex-start}
 /* FX 출금 바 */
 .fg{flex:0 0 100%;margin:4px 0 6px;color:var(--hi);line-height:1}.fg .can{display:block;font-size:19px;margin-bottom:6px}
 .fg .pl{position:relative;height:90px;font-size:12.5px;font-weight:600}.fg .pl>span{position:absolute;top:4px;white-space:nowrap}
@@ -77,8 +78,8 @@ button:focus-visible{outline:2px solid #62b6ff;outline-offset:3px;border-radius:
 .gb>*{position:absolute}.gb .gv{left:0;top:0;font-size:19px;font-weight:700}.gb .gr{right:0;top:3px;font-size:15px}
 .gb .ln{left:0;right:0;top:28px;height:24px;background:#34414f}.gb .fl,.gb .op{top:28px;height:24px}
 .gb .op{animation:gp 1.8s ease-in-out infinite;animation-delay:var(--d,0s)}@keyframes gp{50%{opacity:.5}}
-.gb .tk{top:24px;width:3px;height:32px;margin-left:-1.5px;border-radius:1px;background:#fff;box-shadow:0 0 0 1px #0b0f14}.gb .tk.gcl{background:#ff5a62}.gb .tk.gcu{background:#3dff9e}
-.gb .cf{top:28px;width:3px;height:24px;margin-left:-1.5px;background:#ffd60a;box-shadow:0 0 0 1px #0b0f14}
+.gb .tk{top:28px;width:3px;height:24px;margin-left:-1.5px;background:#fff;box-shadow:1px 0 #0b0f14,-1px 0 #0b0f14}.gb .tk.gcl{background:#ff5a62}.gb .tk.gcu{background:#3dff9e}
+.gb .cf{top:28px;width:3px;height:24px;margin-left:-1.5px;background:#ffd60a;box-shadow:1px 0 #0b0f14,-1px 0 #0b0f14}
 .gb .me{top:28px;width:2px;height:24px;margin-left:-1px;background:#fff}
 .gb .me:before,.gb .me:after{content:"";position:absolute;inset:0;background:#fff;animation:gr 1.8s ease-out infinite;animation-delay:var(--d,0s)}.gb .me:after{animation-delay:calc(var(--d,0s) - .9s)}
 @keyframes gr{0%{transform:scaleX(1);opacity:.55}85%,100%{transform:scaleX(6);opacity:0}}
@@ -419,11 +420,15 @@ function journal(D,days,g,acc){
  return `<div class="mo">${nav(i+1,'◀','이전 달')}<b>${m.slice(0,4)}년 ${+m.slice(5)}월</b>${nav(i-1,'▶','다음 달')}</div>
  ${box}
  <div class="ms"><span>${list.length}건, ${q.w}승 ${q.n-q.w}패</span></div>`+L.map(d=>{const v=sum(days[d]);return `<div class="dy"><span>${dl(+d)}</span><span class="${cls(v)}">${usd(v)}</span></div>`+days[d].map(x=>`<div class="tr"><span class="wl${isX(x)?' x':x.pnl>0?'':' l'}">${isX(x)?'외':x.pnl>0?'승':'패'}</span><div>${esc(x.id)} ${esc(x.side)}<small>${esc(x.q)}, ${hm(x.en)}~${hm(x.ex)} ${esc(x.why)}</small></div><span class="amt ${cls(x.pnl)}">${usd(x.pnl)}</span></div>`).join('')}).join('')}
+// FX 펼침 화면의 총 입출금 (원화, 입출금 창과 같은 계산. 추정 환산이 섞이면 '약')
+function inOut(){const L=flows().filter(x=>x.g=='FX'),sm=k=>L.filter(x=>x.k==k).reduce((a,x)=>a+x.won,0),i=sm('in'),o=sm('out'),ab=L.some(x=>x.about)?'약 ':'';
+ return `<h4>입출금</h4><div class="ss">${[['총 입금',i],['총 출금',o],['순입금',i-o]].map(([n,v])=>`<div><span>${n}</span><b>${ab}${won(v)}</b></div>`).join('')}</div>`}
 function detail(g,acc){
  const l=TRADES.filter(x=>x.acc==acc),ok=l.filter(x=>!isX(x)),a=stat(ok),tot=sum(l),lb=[...l].reverse().find(x=>x.bal!=null),bal=S[g].bal[acc]??(lb?lb.bal:RULE.size),days={},ids=[...new Set(ok.map(x=>x.id))];
  if(!DATA)return '<section class="dt">기록을 불러오는 중</section>';
  l.forEach(x=>{const d=sess(x.en);(days[d]=days[d]||[]).unshift(x)});const D=Object.keys(days).sort((x,y)=>y-x),c=(n,v,k='')=>`<div><span>${n}</span><b class="${k}">${v}</b></div>`;
  return `<section class="dt"><h4>잔액 변화<small>${usd(bal).replace('+','')}</small></h4>${chart(g,l,bal,acc)}
+ ${g=='FX'?inOut():''}
  <h4>요약</h4><div class="ss">${c('누적 순익',usd(tot),cls(tot))}${c('거래',a.n+'회')}${c('승률',a.wr+'%')}${c('거래당 평균',usd(a.avg),cls(a.avg))}${c('승 / 패',a.w+' / '+(a.n-a.w))}${c('30회 판정',a.n<30?(30-a.n)+'회 남음':'가능')}</div>
  ${ids.length>1?`<h4>전략별 성적</h4>${ids.map(i=>[i,stat(ok.filter(x=>x.id==i))]).sort((x,y)=>y[1].sum-x[1].sum).map(([i,q])=>`<div class="sg"><b>${esc(i)}</b><span>${q.w}승 ${q.n-q.w}패, ${q.wr}%</span><b class="${cls(q.sum)}">${usd(q.sum)}</b></div>`).join('')}`:''}
  ${g=='Prop'?term(acc,l,acc=='Sim101'?tot:bal-RULE.size):''}
