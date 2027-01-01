@@ -442,9 +442,9 @@ let last='';
 function slide(was){const els=[...document.querySelectorAll('.p')],k=els.map(e=>e.dataset.k).join();
  if(last&&k!=last&&!matchMedia('(prefers-reduced-motion:reduce)').matches)els.filter(e=>e.classList.contains('Prop')).forEach(e=>{const d=was[e.dataset.k]-e.offsetTop;if(d)e.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:350,easing:'ease-out'})});last=k}
 // 큰 제목 색 = 작동 상태. 무지개 반짝: 정상 / 빨강: 한쪽이라도 문제 / 회색: 연결 중
-function ok(){const e=$('#ok');if(!e)return;const t=now(),w=[trouble('FX',t),trouble('Prop',t)].filter(Boolean),c=!LIVE&&navigator.onLine?'':!w.length?'g':w.every(x=>x[2])?'':'b';
+function ok(){const e=$('#ok');if(!e)return;const t=now(),w=[trouble('FX',t),trouble('Prop',t)].filter(Boolean),c=!LIVE&&navigator.onLine?'':w.every(x=>x[2])?'g':'b';
  if(!e.style.length)e.style.setProperty('--d',-(Date.now()%1800)+'ms');   // 화면을 다시 그려도 반짝임이 이어지게
- if(e.className!=c)e.className=c;e.setAttribute('aria-label','LiveDesk '+({g:'정상',b:'확인 필요'}[c]||(w.length?'직접 끔':'연결 중')))}
+ if(e.className!=c)e.className=c;e.setAttribute('aria-label','LiveDesk '+({g:'정상',b:'확인 필요'}[c]||'연결 중'))}
 setInterval(ok,1e3);
 function render(){
  const t=now(),was={};document.querySelectorAll('.p').forEach(e=>was[e.dataset.k]=e.offsetTop);
