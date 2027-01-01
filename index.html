@@ -64,6 +64,8 @@ button:focus-visible{outline:2px solid #62b6ff;outline-offset:3px;border-radius:
 .lost{flex:0 0 100%;margin:0 0 8px;padding:9px 12px;border-radius:11px;background:#4a1f27;border:1px solid #8a3a45;color:#ffc9cc;font-size:13.5px}.lost b{display:block;font-size:17px;color:#ff8a8e}.lost.mine{background:#222b38;border-color:#3a4658;color:#a3b0c0}.lost.mine b{display:inline;margin-right:8px;color:#d5dde7}
 .a{padding:0 0 3px}
 .jt.wt{margin:6px 0 4px;background:#18212d}
+.ask{margin-bottom:10px;padding:10px 11px;border-radius:11px;background:#121a25;color:#e3e9f0;font-size:14px;line-height:1.4}.ask span{display:flex;gap:8px;margin-top:8px}.ask button{flex:1;padding:9px;border:0;border-radius:9px;background:#283445;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.tg{display:flex;gap:4px;margin-top:4px}.tg button{padding:3px 8px;border:1px solid #34445a;border-radius:7px;background:none;color:var(--mute);font:inherit;font-size:12px;cursor:pointer}.tg button[aria-pressed=true]{background:#3de0ff;border-color:#3de0ff;color:#04303b;font-weight:700}
 /* FX 출금 바 */
 .fg{flex:0 0 100%;margin:4px 0 6px;color:var(--hi);line-height:1}.fg .can{display:block;font-size:19px;margin-bottom:6px}
 .fg .pl{position:relative;height:90px;font-size:12.5px;font-weight:600}.fg .pl>span{position:absolute;top:4px;white-space:nowrap}
@@ -303,15 +305,19 @@ const money=(g,acc)=>{const b=S[g].bal[acc],e=S[g].eq&&S[g].eq[acc];if(b==null||
  return `<span class="bal"><span>${u(b)}</span><b class="${cls(f)}">${usd(f)}</b></span>`};
 // FX 출금 바: 시작 270만원 넘는 새 수익 30만원마다 15만원 출금, 15만원은 남김(5:5). 윗줄 = 잔고, 아랫줄 = ROI
 const FXR={start:2700000,step:300000,out:150000,stop:450000,lot:5550000,from:'2027-01-02'};
+// 출금 구분: 새 출금이 뜨면 카드에서 물어봄. 답은 매매일지 문서(app/journal)의 notes에 저장해 폰·PC가 같이 봄
+const outKey=x=>'ldo:'+x.day+':'+x.usd,outTag=x=>(CFG.notes||{})[outKey(x)],mine=x=>x.g=='FX'&&x.k=='out'&&x.day>=FXR.from;
+let saveTag=()=>{};
+const tagBtn=(k,v,now)=>`<button data-tag="${k}" data-v="${v}" aria-pressed="${now==v}">${v=='p'?'수익금':'급한 돈'}</button>`;
 function fxGoal(acc){const b=S.FX.bal[acc];if(!DATA||b==null)return '';loadFx();
  const today=new Date(now()+9*H).toISOString().slice(0,10),r=rate(today),bal=b*r,L=flows().filter(x=>x.g=='FX'),sm=k=>L.filter(x=>x.k==k).reduce((a,x)=>a+x.won,0),i=sm('in'),o=sm('out');
- // 규칙 출금 = 시작일부터 15만원 단위(±10%)로 뺀 것만. 급하게 뺀 다른 금액은 기준을 올리지 않음
- const n=L.filter(x=>x.k=='out'&&x.day>=FXR.from).reduce((a,x)=>{const w=x.usd*rate(x.day),k=Math.round(w/FXR.out);return a+(k>0&&Math.abs(w-k*FXR.out)<=k*FXR.out*.1?k:0)},0),
+ // 수익금이라고 고른 출금만 출금선을 올리고 아래 출금 합계에 넣음. 급한 돈·아직 안 고른 건 제외
+ const got=L.filter(x=>mine(x)&&outTag(x)=='p'),took=got.reduce((a,x)=>a+x.won,0),ask=L.filter(x=>mine(x)&&!outTag(x));
+ const n=Math.round(got.reduce((a,x)=>a+x.usd*rate(x.day),0)/FXR.out),
   base=FXR.start+n*FXR.out,next=base+FXR.step,can=Math.max(0,Math.floor((bal-base)/FXR.step))*FXR.out,end=Math.max(FXR.lot,next),
   x=v=>Math.max(0,Math.min(100,v/end*100)),man=v=>Math.round(v/1e4).toLocaleString('ko-KR')+'만',roi=i?(bal+o-i)/i*100:null,
   near=next>end*.72,ln=(v,c)=>`<i style="left:min(${x(v)}%,calc(100% - 3px));background:${c}"></i>`;
- const took=L.filter(x=>x.k=='out'&&x.day>=FXR.from).reduce((a,x)=>a+x.won,0);   // 규칙 시작일부터 실제 뺀 원화
- return `<div class="fg"><b class="can">출금가능 ${won(can)}</b><div class="pl"><span class="st">정지 ${man(FXR.stop)}</span>${near?'':`<span class="nx" style="left:${x(next)}%">출금 ${man(next)}</span>`}<span class="lt">${near?`출금 ${man(next)} · `:''}랏 2배 ${man(FXR.lot)}</span>
+ return `<div class="fg">${ask.map(x=>`<div class="ask"><b>${+x.day.slice(5,7)}/${+x.day.slice(8,10)} 출금 ${won(x.won)}</b> 무슨 돈이야?<span>${tagBtn(outKey(x),'p')}${tagBtn(outKey(x),'u')}</span></div>`).join('')}<b class="can">출금가능 ${won(can)}</b><div class="pl"><span class="st">정지 ${man(FXR.stop)}</span>${near?'':`<span class="nx" style="left:${x(next)}%">출금 ${man(next)}</span>`}<span class="lt">${near?`출금 ${man(next)} · `:''}랏 2배 ${man(FXR.lot)}</span>
  <div class="tr2"><u style="width:${x(bal)}%"></u><u class="ro" style="width:${Math.max(0,Math.min(100,roi||0))}%"></u>${ln(FXR.stop,'#ff5a62')}${ln(next,'#fff')}${ln(FXR.lot,'#3dff9e')}</div>
  ${roi==null?'':`<span class="rl${roi<0?' neg':''}">ROI ${roi>0?'+':''}${roi.toFixed(1)}% · 출금 ${won(took)}</span><span class="rr">ROI 100%</span>`}</div></div>`}
 // Tradeify Select 50K 평가: 시작 $50,000, 목표 +$3,000, 정지선 = 마감 최고 잔액 - $2,000 (시작 + $100에서 멈춤)
@@ -425,6 +431,7 @@ function detail(g,acc){
  <button class="mb" data-open="${acc}">접기</button></section>`}
 $('#main').onkeydown=e=>{if((e.key=='Enter'||e.key==' ')&&e.target.matches('.r[data-lv]')){e.preventDefault();e.target.click()}};
 $('#main').onclick=e=>{
+ const tg=e.target.closest('[data-tag]');if(tg){saveTag(tg.dataset.tag,tg.dataset.v);return}
  if(e.target.closest('[data-cash]')){cOpen='';cash();$('#cash').showModal();loadFx();return}
  const wt=e.target.closest('[data-wait]');if(wt){const k=wt.dataset.wait;wOpen[k]=!wOpen[k];try{localStorage.setItem('ld_wait',JSON.stringify(wOpen))}catch(x){}render();document.querySelector(`[data-wait="${k}"]`).focus({preventScroll:true});return}
  const lb=e.target.closest('[data-lv]');if(lb){lvOpen=lvOpen==lb.dataset.lv?'':lb.dataset.lv;render();return}
@@ -514,7 +521,7 @@ function cash(){
      
    return `<section class="cb ${k}"><button data-c="${k}" aria-expanded="${op}"><span class="nm">${n}<span class="roi">ROI<i></i>${p.toFixed(p&&p<10?1:0)}%</span></span>
    ${k=='Prop'?'':`<span class="bl">${v==null?'-':won(v)}</span>`}<span class="cg">${[['입금',won(i)],['출금',won(o)]].map(([a,c])=>`<span${a=='출금'&&o?' class="out"':''}>${a}<b>${c}</b></span>`).join('')}</span></button>
-   ${op?`<div class="ls">${l.map(x=>`<div class="cl"><span>${+x.day.slice(5,7)}/${+x.day.slice(8,10)}</span><div>${k=='all'?(x.g=='FX'?'FX ':'PROP '):''}${x.k=='in'?x.g=='Prop'?'평가비':'입금':'출금'}${x.acc?' '+esc(x.acc):''}</div><b class="${x.k=='out'?'pos':''}">${x.about?'약 ':''}${won(x.won)}${x.usd?`<small>$${x.usd.toLocaleString('en-US',{maximumFractionDigits:2})}</small>`:''}</b></div>`).join('')||'<div class="cl"><span></span><div>내역 없음</div></div>'}</div>`:''}</section>`};
+   ${op?`<div class="ls">${l.map(x=>`<div class="cl"><span>${+x.day.slice(5,7)}/${+x.day.slice(8,10)}</span><div>${k=='all'?(x.g=='FX'?'FX ':'PROP '):''}${x.k=='in'?x.g=='Prop'?'평가비':'입금':'출금'}${x.acc?' '+esc(x.acc):''}${mine(x)?`<span class="tg">${tagBtn(outKey(x),'p',outTag(x))}${tagBtn(outKey(x),'u',outTag(x))}</span>`:''}</div><b class="${x.k=='out'?'pos':''}">${x.about?'약 ':''}${won(x.won)}${x.usd?`<small>$${x.usd.toLocaleString('en-US',{maximumFractionDigits:2})}</small>`:''}</b></div>`).join('')||'<div class="cl"><span></span><div>내역 없음</div></div>'}</div>`:''}</section>`};
  el.innerHTML=`<div class="ch"><h3 id="cashT">입출금</h3><button data-x aria-label="닫기">×</button></div>${!DATA?'<p>기록을 불러오는 중</p>':box('all','전체 잔고',L,bal)+box('FX','FX',L.filter(x=>x.g=='FX'),bal)+box('Prop','PROP',L.filter(x=>x.g=='Prop'),null)}`;
  el.scrollTop=top}
 /* 모달이 열려 있을 때 뒤 화면이 따라 움직이지 않게 (아이폰) */
@@ -523,6 +530,7 @@ c.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});
 c.addEventListener('touchmove',e=>{if(e.touches.length>1)return;const d=e.touches[0].clientY-y0,max=c.scrollHeight-c.clientHeight;
  if(e.target==c||max<=1||(d>0&&c.scrollTop<=0)||(d<0&&c.scrollTop>=max-1)){if(e.cancelable)e.preventDefault()}},{passive:false})}
 $('#cash').onclick=e=>{if(e.target==$('#cash')||e.target.closest('[data-x]')){$('#cash').close();return}
+ const tg=e.target.closest('[data-tag]');if(tg){saveTag(tg.dataset.tag,tg.dataset.v);return}
  const c=e.target.closest('[data-c]');if(c){const k=c.dataset.c;cOpen=cOpen==k?'':k;cash();$(`[data-c="${k}"]`).focus({preventScroll:true})}};
 
 /* ================= Firebase ================= */
@@ -534,6 +542,7 @@ let LIVE=false;
  if(!window.firebase){hello('인터넷 연결을 확인하고 새로고침해 줘.');return}
  firebase.initializeApp({apiKey:"AIzaSyDJaii-KS6ApVIDej1PbPlpHcabuBswwd4",authDomain:"trading-log-aa229.firebaseapp.com",projectId:"trading-log-aa229",storageBucket:"trading-log-aa229.firebasestorage.app",messagingSenderId:"403263992182",appId:"1:403263992182:web:faefbc6308b0960e4c8a57"});
  const au=firebase.auth(),db=firebase.firestore(),ms=v=>v&&v.toMillis?v.toMillis():0;let live=[],logs=[],got={};
+ saveTag=(k,v)=>db.collection('app').doc('journal').set({notes:{[k]:v}},{merge:true}).catch(e=>{console.log(e);alert('저장이 안 됐어. 인터넷을 확인해 줘.')});
  const deny=e=>{console.log(e);if(e&&e.code=='permission-denied'){USER=null;stop(live);stop(logs);hello(`${esc(au.currentUser&&au.currentUser.email)} 계정으로는 볼 수 없어. Firebase 규칙을 게시했는지, 계정이 맞는지 확인해 줘.`,'다른 계정으로 로그인')}};
  const stop=l=>{l.forEach(f=>f());l.length=0};
  // 화면을 볼 때만 실시간으로 받음 (무료 읽기 한도 아끼기)
