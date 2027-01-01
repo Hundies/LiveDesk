@@ -82,7 +82,7 @@ button:focus-visible{outline:2px solid #62b6ff;outline-offset:3px;border-radius:
 @keyframes str{to{background-position:19.8px 0}}
 .r.still:before{animation:none}
 @media(prefers-reduced-motion:reduce){.r:before{animation:none}}
-.ns{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-top:5px}.r+.gs{margin-top:10px}.gs h6{margin:9px 2px 0;font-size:13px;line-height:1.3;color:var(--hi)}.gs h6:first-child{margin-top:2px}.gs .ns{margin-top:3px}
+.ns{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-top:5px}.r+.gs{margin-top:10px}.gr2{display:grid;grid-template-columns:62px minmax(0,1fr);gap:6px;padding:5px 0;border-top:1px solid color-mix(in srgb,var(--hi) 22%,transparent)}.gr2:first-child{border-top:0;padding-top:2px}.gs h6{margin:0;font-size:13px;line-height:1.5;color:var(--hi)}.gs .ns{margin-top:0;align-content:start}
 .n{display:flex;align-items:center;gap:5px;min-width:0;padding:1px 8px;line-height:1.25;border-radius:8px;border:1px solid #344153;font-size:min(12.5px,3.3vw);color:#dbe3ec;white-space:nowrap}
 .n:before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:#6b7a8d}
 .n span{color:var(--mute);margin-left:auto;padding-left:6px}
@@ -250,8 +250,11 @@ const key=s=>s.p7?'P7_'+s.id:s.id,nm=k=>k.replace(/^P7_/,'');
 const SYM={ASIA_R:'JP225',MOC_50:'USTEC',SHOCK_C:'코인',SHOCK_N:'코인',FIX_V:'통화',USD_M:'통화',USD_M2:'통화',XAU_4:'XAUUSD',XAU_R:'XAUUSD',XAU_V:'XAUUSD',XTI_M:'XTIUSD',
  P7_ASIA_R:'MNQ',P7_M2K_C:'M2K',P7_FIX:'통화',P7_USD_M:'통화'};
 const symOf=(g,k)=>SYM[k]||(g=='Prop'?k.replace(/^P7_/,'').split('_')[0]:k.startsWith('BTC_')?'코인':k.split('_')[0]);
+// 왼쪽에 종목이 있으니 칩에는 앞의 종목 이름을 뺌 (XAU_R → R). 통화쌍은 가운데 /
+const short=(g,k)=>{const n=nm(k),i=n.indexOf('_');return i>0&&symOf(g,k).startsWith(n.slice(0,i))?n.slice(i+1):n};
+const pair=y=>y.replace(/^(XAU|XAG|XTI|XBR|USD|EUR|GBP|AUD|NZD|CAD|CHF)(USD|JPY|EUR|GBP|AUD|NZD|CAD|CHF)$/,'$1/$2');
 function grouped(g,items){const o=new Map();items.forEach(([k,h])=>{const y=symOf(g,k);o.set(y,(o.get(y)||'')+h)});
- return o.size?`<div class="gs">${[...o].map(([y,h])=>`<h6>${esc(y)}</h6><div class="ns">${h}</div>`).join('')}</div>`:''}
+ return o.size?`<div class="gs">${[...o].map(([y,h])=>`<div class="gr2"><h6>${esc(pair(y))}</h6><div class="ns">${h}</div></div>`).join('')}</div>`:''}
 function account(g,acc,t){
  const today=Math.floor((t+3*H)/DAY)*DAY,live=tradeDay(today),run=[],wait=[],no=[],rest=[],next={};
  const end=kst(today,30);                                              // 하루 = 06:00~다음 날 06:00
@@ -274,10 +277,10 @@ function account(g,acc,t){
  const day=e=>cal(+e)-cal(t)>=DAY&&e-t>DAY?WD[new Date(cal(+e)).getUTCDay()]+' ':'';
  return `<section class="a">`
   +run.sort((a,b)=>b[1]-a[1]).map(([n,v,x])=>{const p=S[g].s[n]&&S[g].s[n].pl,o=p&&lvOpen==n;return `<div${p?` data-lv="${esc(n)}" role="button" tabindex="0" aria-expanded="${!!o}"`:''} class="r ${cls(v)}${S[g].conn===0?' still':''}" style="--d:-${Date.now()%7200}ms"><b>${esc(nm(n))}</b><span class="v ${cls(v)}" data-v="${esc(acc+n)}">${usd(v)}</span><span class="x">${x=='수동'?'':x?x+' 청산':'조건 청산'}</span></div>`+(o?pvc(p,S[g].s[n].side):'')}).join('')
-  +grouped(g,[...wait.map(n=>{const v=S[g].s[n]&&S[g].s[n].lv;if(!v)return [n,row(n,'체결 대기중',' w')];const o=lvOpen==n;return [n,`<button class="n w" data-lv="${esc(n)}" aria-expanded="${o}">${esc(n)}<span>체결 대기중</span></button>`+(o?lvc(v):'')]}),
-   ...Object.keys(next).sort((a,b)=>a-b).flatMap(e=>next[e].map(n=>[n,row(n,day(e)+hm(+e),live&&e<end?' go':'')])),
-   ...rest.sort((a,b)=>a[3]-b[3]).map(([n,w,c])=>[n,row(n,w,c)]),
-   ...no.map(([n,w])=>[n,row(n,w,' no')])])+'</section>'}
+  +grouped(g,[...wait.map(n=>{const v=S[g].s[n]&&S[g].s[n].lv;if(!v)return [n,row(short(g,n),'체결 대기중',' w')];const o=lvOpen==n;return [n,`<button class="n w" data-lv="${esc(n)}" aria-expanded="${o}">${esc(short(g,n))}<span>체결 대기중</span></button>`+(o?lvc(v):'')]}),
+   ...Object.keys(next).sort((a,b)=>a-b).flatMap(e=>next[e].map(n=>[n,row(short(g,n),day(e)+hm(+e),live&&e<end?' go':'')])),
+   ...rest.sort((a,b)=>a[3]-b[3]).map(([n,w,c])=>[n,row(short(g,n),w,c)]),
+   ...no.map(([n,w])=>[n,row(short(g,n),w,' no')])])+'</section>'}
 // 고정 잔액, 진입 중 손익 합계
 const money=(g,acc)=>{const b=S[g].bal[acc],e=S[g].eq&&S[g].eq[acc];if(b==null||e==null)return '';
  const f=Math.round((e-b)*100)/100,u=v=>usd(v).replace('+','');
@@ -294,7 +297,7 @@ function goal(acc){
  const sol=win?'#2fae70':'#e2525a',v=run?(up?'#8df0bd':'#ff7378'):sol,end=run&&up!=win?((xb-xs)*(xe-xs)>0?xe:xs):xb;
  const seg=(c,a,b,f)=>`<i class="${c}" style="left:${Math.min(a,b)}%;width:${Math.abs(a-b)}%;background:${f}"></i>`,tk=(x,c)=>`<i class="tk ${c}" style="left:clamp(1.5px,${x}%,calc(100% - 1.5px))"></i>`,mid=lo<RULE.size;
  return `<div class="gb" role="img" aria-label="현재 ${u(now)}${run?`, 진행 중 ${usd(op)}, 확정 ${u(bal)}`:''}, 청산 ${u(lo)}, 시작 ${u(RULE.size)}, 목표 ${u(hi)}"><span class="gv">${u(now)}</span>${run?`<span class="gr ${up?'gcu':'gcl'}">진행 중 ${up?'+':'-'}$${Math.round(Math.abs(op)).toLocaleString('en-US')}</span>`:''}<i class="ln"></i>${seg('fl',xs,end,sol)}${run?seg('op',xb,xe,v)+`<i class="cf" style="left:${xb}%"></i>`:''}${tk(0,'gcl')}${lo<RULE.size?tk(xs,''):''}${tk(100,'gcu')}<i class="me" style="left:clamp(1px,${xe}%,calc(100% - 1px))"></i><span class="lb gcl" style="left:0">${u(lo)}</span>${mid?`<span class="lb mid" style="left:max(${xs}%,86px)">${u(RULE.size)}</span>`:''}<span class="lb gcu" style="right:0">${u(hi)}</span></div>`}
-const row=(n,w,c='')=>`<div class="n${c}">${nm(n)}<span>${w}</span></div>`;
+const row=(s,w,c='')=>`<div class="n${c}">${esc(s)}<span>${w}</span></div>`;
 // 진입 대기 칩을 누르면: 5분 종가 선 + 매수·매도 진입선 + 파동 치는 현재가 점. 숫자는 안 보임
 const lvc=({h,l,c,p=[]})=>{const L=[[h,'매수','var(--win)'],[l,'매도','var(--loss)']].filter(x=>x[0]>0);
  const P=p.filter(v=>v>0).concat(c>0?[c]:[]),vs=L.map(x=>x[0]).concat(P),hi=Math.max(...vs),lo=Math.min(...vs),Y=v=>hi>lo?10+(hi-v)/(hi-lo)*80:50;
