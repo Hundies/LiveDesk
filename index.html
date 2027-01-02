@@ -347,7 +347,7 @@ function fxGoal(acc){const b=S.FX.bal[acc];if(!DATA||b==null)return '';loadFx();
  const n=Math.round(got.reduce((a,x)=>a+x.usd*rate(x.day),0)/FXR.out),
   base=FXR.start+n*FXR.out,next=base+FXR.step,can=Math.max(0,Math.floor((bal-base)/FXR.step))*FXR.out,end=Math.max(FXR.lot,next),
   x=v=>Math.max(0,Math.min(100,v/end*100)),man=v=>Math.round(v/1e4).toLocaleString('ko-KR')+'만',
-  near=next>end*.72,ln=(v,c)=>`<i style="left:min(${x(v)}%,calc(100% - 3px));background:${c}"></i>`;
+  near=next>end*.72,ln=(v,c)=>`<i style="left:min(${x(v)}%,calc(100% - 1.5px));background:${c}"></i>`;
  return `<div class="fg">${ask.map(x=>`<div class="ask"><b>${+x.day.slice(5,7)}/${+x.day.slice(8,10)} 출금 ${won(x.won)}</b> 무슨 돈이야?<span>${tagBtn(outKey(x),'p')}${tagBtn(outKey(x),'u')}</span></div>`).join('')}<b class="can">출금가능 ${won(can)}</b><div class="pl"><span class="st">정지 ${man(FXR.stop)}</span>${near?'':`<span class="nx" style="left:${x(next)}%">출금 ${man(next)}</span>`}<span class="lt">${near?`출금 ${man(next)} · `:''}랏 2배 ${man(FXR.lot)}</span>
  <div class="tr2"><u style="width:${x(bal)}%"></u><u class="ro" style="width:${i?Math.min(100,took/i*100):0}%"></u>${ln(FXR.stop,'#ff5a62')}${ln(next,'#fff')}${ln(FXR.lot,'#3dff9e')}</div>
  ${i?`<span class="rl">출금 ${won(took)}</span><span class="rr">원금 ${man(i)}</span>`:''}</div></div>`}
