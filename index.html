@@ -160,6 +160,8 @@ h1{margin-top:0}
 .mo{margin-top:4px}.mx{gap:4px;margin-top:4px}.mx div{padding:3px 7px}
 .ms{padding:3px 0 1px}.jt{margin-top:8px;padding-top:6px;padding-bottom:6px}
 .mn{padding:3px 0}.ss+.mn{margin-top:6px;padding-top:6px}.mb{margin-top:8px;padding:9px}
+/* 전략별 성적: 모든 줄의 칸 위치를 똑같이 */
+.sg{grid-template-columns:minmax(0,1fr) 66px 40px 96px;gap:6px}.sg>b:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.sg span{text-align:right;white-space:nowrap}.sg b:last-child{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -456,7 +458,7 @@ function detail(g,acc){
  return `<section class="dt"><h4>잔액 변화<small>${usd(bal).replace('+','')}</small></h4>${chart(g,l,bal,acc)}
  ${g=='FX'?inOut():''}
  <h4>요약</h4><div class="ss">${c('누적 순익',usd(tot),cls(tot))}${c('거래',a.n+'회')}${c('승률',a.wr+'%')}${c('거래당 평균',usd(a.avg),cls(a.avg))}${c('승 / 패',a.w+' / '+(a.n-a.w))}${c('30회 판정',a.n<30?(30-a.n)+'회 남음':'가능')}</div>
- ${ids.length>1?`<h4>전략별 성적</h4>${ids.map(i=>[i,stat(ok.filter(x=>x.id==i))]).sort((x,y)=>y[1].sum-x[1].sum).map(([i,q])=>`<div class="sg"><b>${esc(i)}</b><span>${q.w}승 ${q.n-q.w}패, ${q.wr}%</span><b class="${cls(q.sum)}">${usd(q.sum)}</b></div>`).join('')}`:''}
+ ${ids.length>1?`<h4>전략별 성적</h4>${ids.map(i=>[i,stat(ok.filter(x=>x.id==i))]).sort((x,y)=>y[1].sum-x[1].sum).map(([i,q])=>`<div class="sg"><b>${esc(i)}</b><span>${q.w}승 ${q.n-q.w}패</span><span>${q.wr}%</span><b class="${cls(q.sum)}">${usd(q.sum)}</b></div>`).join('')}`:''}
  ${g=='Prop'?term(acc,l,acc=='Sim101'?tot:bal-RULE.size):''}
  <button class="jt" data-jr aria-expanded="${jr}"><span>매매일지<small>${l.length}건</small></span></button>${jr?journal(D,days,g,acc):''}
  <button class="mb" data-open="${acc}">접기</button></section>`}
