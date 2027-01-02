@@ -448,7 +448,6 @@ function journal(D,days,g,acc){
  return `<div class="mo">${nav(i+1,'◀','이전 달')}<b>${m.slice(0,4)}년 ${+m.slice(5)}월</b>${nav(i-1,'▶','다음 달')}</div>
  ${box}
  <div class="ms"><span>${list.length}건, ${q.w}승 ${q.n-q.w}패</span></div>`+L.map(d=>{const v=sum(days[d]);return `<div class="dy"><span>${dl(+d)}</span><span class="${cls(v)}">${usd(v)}</span></div>`+days[d].map(x=>`<div class="tr"><span class="wl${isX(x)?' x':x.pnl>0?'':' l'}">${isX(x)?'외':x.pnl>0?'승':'패'}</span><div>${esc(x.id)} ${esc(x.side)}<small>${esc(x.q)}, ${hm(x.en)}~${hm(x.ex)} ${esc(x.why)}</small></div><span class="amt ${cls(x.pnl)}">${usd(x.pnl)}</span></div>`).join('')}).join('')}
-// FX 펼침 화면의 총 입출금 (원화). 출금은 수익금이라고 고른 것만 (급한 돈은 제외). 추정 환산이 섞이면 '약'
 function detail(g,acc){
  const l=TRADES.filter(x=>x.acc==acc),ok=l.filter(x=>!isX(x)),a=stat(ok),tot=sum(l),lb=[...l].reverse().find(x=>x.bal!=null),bal=S[g].bal[acc]??(lb?lb.bal:RULE.size),days={},ids=[...new Set(ok.map(x=>x.id))];
  if(!DATA)return '<section class="dt">기록을 불러오는 중</section>';
@@ -547,11 +546,11 @@ function flows(){
 let cOpen='';
 function cash(){
  const el=$('#cash'),L=flows(),sm=(l,k)=>l.filter(x=>x.k==k).reduce((a,x)=>a+x.won,0),b=S.FX.bal[9236],bal=b==null?null:b*rate(new Date(now()+9*H).toISOString().slice(0,10)),top=el.scrollTop,
-  box=(k,n,l,v)=>{const i=sm(l,'in'),o=sm(l,'out'),p=i?o/i*100:0,op=cOpen==k;   // ROI = 출금 ÷ 입금 (100%면 본전)
+  box=(k,n,l,v)=>{const urgent=x=>x.k=='out'&&x.g=='FX'&&!(mine(x)&&outTag(x)=='p'),i=sm(l,'in'),o=sm(l.filter(x=>!urgent(x)),'out'),h=sm(l.filter(urgent),'out'),p=i?o/i*100:0,op=cOpen==k;   // 출금·ROI는 수익금만, FX 급한 돈은 따로
      
    return `<section class="cb ${k}"><button data-c="${k}" aria-expanded="${op}"><span class="nm">${n}<span class="roi">ROI<i></i>${p.toFixed(p&&p<10?1:0)}%</span></span>
-   ${k=='Prop'?'':`<span class="bl">${v==null?'-':won(v)}</span>`}<span class="cg">${[['입금',won(i)],['출금',won(o)]].map(([a,c])=>`<span${a=='출금'&&o?' class="out"':''}>${a}<b>${c}</b></span>`).join('')}</span></button>
-   ${op?`<div class="ls">${l.map(x=>`<div class="cl"><span>${+x.day.slice(5,7)}/${+x.day.slice(8,10)}</span><div>${k=='all'?(x.g=='FX'?'FX ':'PROP '):''}${x.k=='in'?x.g=='Prop'?'평가비':'입금':'출금'}${x.acc?' '+esc(x.acc):''}${mine(x)?`<span class="tg">${tagBtn(outKey(x),'p',outTag(x))}${tagBtn(outKey(x),'u',outTag(x))}</span>`:''}</div><b class="${x.k=='out'?'pos':''}">${x.about?'약 ':''}${won(x.won)}${x.usd?`<small>$${x.usd.toLocaleString('en-US',{maximumFractionDigits:2})}</small>`:''}</b></div>`).join('')||'<div class="cl"><span></span><div>내역 없음</div></div>'}</div>`:''}</section>`};
+   ${k=='Prop'?'':`<span class="bl">${v==null?'-':won(v)}</span>`}<span class="cg">${[['입금',won(i)],['출금',won(o)],...(h?[['급한 돈',won(h)]]:[])].map(([a,c])=>`<span${a=='출금'&&o?' class="out"':''}>${a}<b>${c}</b></span>`).join('')}</span></button>
+   ${op?`<div class="ls">${l.map(x=>`<div class="cl"><span>${+x.day.slice(5,7)}/${+x.day.slice(8,10)}</span><div>${k=='all'?(x.g=='FX'?'FX ':'PROP '):''}${x.k=='in'?x.g=='Prop'?'평가비':'입금':x.g=='FX'&&!mine(x)?'급한 돈':'출금'}${x.acc?' '+esc(x.acc):''}${mine(x)?`<span class="tg">${tagBtn(outKey(x),'p',outTag(x))}${tagBtn(outKey(x),'u',outTag(x))}</span>`:''}</div><b class="${x.k=='out'&&!urgent(x)?'pos':''}">${x.about?'약 ':''}${won(x.won)}${x.usd?`<small>$${x.usd.toLocaleString('en-US',{maximumFractionDigits:2})}</small>`:''}</b></div>`).join('')||'<div class="cl"><span></span><div>내역 없음</div></div>'}</div>`:''}</section>`};
  el.innerHTML=`<div class="ch"><h3 id="cashT">입출금</h3><button data-x aria-label="닫기">×</button></div>${!DATA?'<p>기록을 불러오는 중</p>':box('all','전체 잔고',L,bal)+box('FX','FX',L.filter(x=>x.g=='FX'),bal)+box('Prop','PROP',L.filter(x=>x.g=='Prop'),null)}`;
  el.scrollTop=top}
 /* 모달이 열려 있을 때 뒤 화면이 따라 움직이지 않게 (아이폰) */
