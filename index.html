@@ -164,6 +164,7 @@ h1{margin-top:0}
 #cash:focus,#cash:focus-visible{outline:none}   /* 열 때 X에 테두리가 생기지 않게 창 자체에 초점 */
 /* 막대 차트 세로줄 얇게 */
 .fg i{width:1.5px}.gb .tk,.gb .cf{width:1.5px;margin-left:-.75px}.gb .me{width:1.5px;margin-left:-.75px}
+.fg i.w0,.fg i.w1{top:24px;height:12px}.fg i.w0{left:0;background:#ff5a62}.fg i.w1{right:0;background:#3dff9e}   /* 출금 막대 양 끝 */
 </style>
 </head>
 <body>
@@ -349,7 +350,7 @@ function fxGoal(acc){const b=S.FX.bal[acc];if(!DATA||b==null)return '';loadFx();
   x=v=>Math.max(0,Math.min(100,v/end*100)),man=v=>Math.round(v/1e4).toLocaleString('ko-KR')+'만',
   near=next>end*.72,ln=(v,c)=>`<i style="left:min(${x(v)}%,calc(100% - 1.5px));background:${c}"></i>`;
  return `<div class="fg">${ask.map(x=>`<div class="ask"><b>${+x.day.slice(5,7)}/${+x.day.slice(8,10)} 출금 ${won(x.won)}</b> 무슨 돈이야?<span>${tagBtn(outKey(x),'p')}${tagBtn(outKey(x),'u')}</span></div>`).join('')}<b class="can">출금가능 ${won(can)}</b><div class="pl"><span class="st">정지 ${man(FXR.stop)}</span>${near?'':`<span class="nx" style="left:${x(next)}%">출금 ${man(next)}</span>`}<span class="lt">${near?`출금 ${man(next)} · `:''}랏 2배 ${man(FXR.lot)}</span>
- <div class="tr2"><u style="width:${x(bal)}%"></u><u class="ro" style="width:${i?Math.min(100,took/i*100):0}%"></u>${ln(FXR.stop,'#ff5a62')}${ln(next,'#fff')}${ln(FXR.lot,'#3dff9e')}</div>
+ <div class="tr2"><u style="width:${x(bal)}%"></u><u class="ro" style="width:${i?Math.min(100,took/i*100):0}%"></u>${ln(FXR.stop,'#ff5a62')}${ln(next,'#fff')}${ln(FXR.lot,'#3dff9e')}<i class="w0"></i><i class="w1"></i></div>
  ${i?`<span class="rl">출금 ${won(took)}</span><span class="rr">원금 ${man(i)}</span>`:''}</div></div>`}
 // Tradeify Select 50K 평가: 시작 $50,000, 목표 +$3,000, 정지선 = 마감 최고 잔액 - $2,000 (시작 + $100에서 멈춤)
 const RULE={size:50000,target:3000,dd:2000,lock:100};
